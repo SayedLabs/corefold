@@ -306,10 +306,19 @@ def stylesheet(t: Theme, scale: float = 1.0) -> str:
     # (a main button with a menu, like "Add a cloud": its arrow in the button's own text colour, not grey)
     own += ("QPushButton#primary::menu-indicator { image: url(%s); }\n"
             % _chevron_image(p.on_primary, False).replace("\\", "/"))
-    # (Home's first quick action is the page's one main button: the quick shape in the main button's colours)
-    own += ("QPushButton#quick[lead=\"true\"] { background: %s; color: %s; border-color: %s; }\n"
-            "QPushButton#quick[lead=\"true\"]:hover { background: %s; border-color: %s; }\n"
-            % (p.primary.name(), p.on_primary.name(), p.primary.name(), p.primary_hover.name(), p.primary_hover.name()))
+    # Home's welcome card (atomic.widgets.InkPanel): ink with light words in light mode, and in both modes its first
+    # quick action is the page's one main button, in the gold of the Rakiza mark
+    gold, gold_hover, ink = "#d9b36a", "#e4c587", "#17201c"
+    if not p.dark:
+        own += ("QWidget#inkPanel QLabel { color: #f3efe6; }\n"
+                "QWidget#inkPanel QLabel#muted, QWidget#inkPanel QLabel#subtle { color: #b9bdb3; }\n"
+                "QWidget#inkPanel QPushButton#flat { color: #f3efe6; }\n"
+                "QWidget#inkPanel QPushButton#flat:hover { color: %s; }\n"
+                "QWidget#inkPanel QPushButton#quick { background: transparent; color: #f3efe6; border-color: #46504a; }\n"
+                "QWidget#inkPanel QPushButton#quick:hover { background: #24302b; border-color: #5a645e; }\n" % gold)
+    own += ("QWidget#inkPanel QPushButton#quick[lead=\"true\"] { background: %s; color: %s; border-color: %s; }\n"
+            "QWidget#inkPanel QPushButton#quick[lead=\"true\"]:hover { background: %s; border-color: %s; }\n"
+            % (gold, ink, gold, gold_hover, gold_hover))
     return qss.scaled(base + own, scale)
 
 

@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
-from PySide6.QtGui import QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLayout, QLabel, QListView,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
@@ -340,6 +340,28 @@ class GlowPanel(QFrame):
         path = QPainterPath()
         path.addRoundedRect(QRectF(self.rect()), RADIUS["xl"], RADIUS["xl"])
         p.fillPath(path, t.surface)
+        p.end()
+
+
+class InkPanel(QFrame):
+    """Home's welcome: a card in the ink of the Rakiza mark (on paper in light mode; a raised card in dark mode),
+    with light words and the gold main button (see theme.py, QWidget#inkPanel)."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("inkPanel")
+        self.setAttribute(Qt.WA_StyledBackground, False)
+
+    def paintEvent(self, _e):
+        t = tokens.current()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS["xl"], RADIUS["xl"])
+        p.fillPath(path, QColor("#1a2420") if not t.dark else t.raised)
+        if t.dark:
+            p.setPen(QPen(t.line_strong, 1))
+            p.drawPath(path)
         p.end()
 
 

@@ -566,6 +566,14 @@ def icons_color(dark: bool) -> QColor:
     return tokens.current().muted
 
 
+def _hero_ink(t, lead: bool = False) -> QColor:
+    """The colour of an icon on Home's ink welcome card: ink on its gold main button, light on the card itself
+    in light mode (where the card is ink), the usual words' colour in dark mode."""
+    if lead:
+        return QColor("#17201c")
+    return QColor("#f3efe6") if not t.dark else t.text
+
+
 def _greeting() -> str:
     from datetime import datetime
     hour = datetime.now().hour
@@ -1336,7 +1344,7 @@ class MainWindow(QWidget):
         self.refresh_history()
         t = self.c.theme
         for b, name in self.quick_buttons:
-            b.setIcon(icons.icon(name, t.tokens.on_primary if b.property("lead") else t.text))
+            b.setIcon(icons.icon(name, _hero_ink(t, bool(b.property("lead")))))
         self._color_chips(t)
 
     def _color_chips(self, t: Theme):
@@ -2624,7 +2632,7 @@ class MainWindow(QWidget):
     def _home(self) -> QWidget:
         """The start page: a greeting with what Rakiza Core did so far and quick actions, the sections with
         the tools you use in each, and what happened lately."""
-        from .atomic.widgets import FlowLayout, GlowPanel, ResponsiveGrid
+        from .atomic.widgets import FlowLayout, ResponsiveGrid
         dark, dpr = self.c.theme.dark, self.devicePixelRatioF()
         w, lay = page("")
         lay.itemAt(0).widget().hide()
@@ -2645,9 +2653,10 @@ class MainWindow(QWidget):
         lay.addWidget(self.update_banner)
         self._fill_update_banner()
 
-        hero = GlowPanel()
+        from .atomic.widgets import InkPanel
+        hero = InkPanel()  # (the welcome: ink with light words and the gold main button)
         hl = QVBoxLayout(hero)
-        hl.setContentsMargins(0, 6, 0, 8)
+        hl.setContentsMargins(28, 22, 28, 24)
         hl.setSpacing(6)
         self.hello = label(_greeting(), "display")
         greet = QHBoxLayout()
@@ -2764,8 +2773,8 @@ class MainWindow(QWidget):
         if not hasattr(self, "home_edit"):
             return
         editing = self.home_board.editing
-        self.home_edit.setIcon(QIcon() if editing else icons.icon("pen", t.text))
-        self.home_add.setIcon(icons.icon("add", t.text))
+        self.home_edit.setIcon(QIcon() if editing else icons.icon("pen", _hero_ink(t)))
+        self.home_add.setIcon(icons.icon("add", _hero_ink(t)))
 
     def _home_add_widget(self):
         self.open_page("Home")
@@ -4727,7 +4736,7 @@ class MainWindow(QWidget):
         self.theme_btn.setToolTip(tr("Switch to light mode") if t.dark else tr("Switch to dark mode"))
         self.lang_btn.setIcon(icons.icon("globe", t.text))
         for b, name in self.quick_buttons:
-            b.setIcon(icons.icon(name, t.tokens.on_primary if b.property("lead") else t.text))
+            b.setIcon(icons.icon(name, _hero_ink(t, bool(b.property("lead")))))
         self._color_chips(t)
         self._home_icons(t)
         if hasattr(self, "home_board"):

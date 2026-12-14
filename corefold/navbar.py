@@ -108,8 +108,15 @@ class _Rows(QStyledItemDelegate):
         else:
             x = r.right() - 12 - 20 if rtl else r.left() + 12
             icon_box = QRectF(x, r.center().y() - 10, 20, 20)
+        if selected and not nav.on_canvas and not sub:  # (on the ink pill: light words and a gold icon)
+            k = nav.settled()
+            _fill, words, pill_gold = nav.pill_colours()
+            ink = mix(ink, words, k)
         if show_icon:  # (the page you're on: its icon in the gold of the Rakiza mark)
-            icons.paint(p, icon_box, name, (t.tokens.gold or ink) if selected else ink)
+            gold = t.tokens.gold or ink
+            if selected and not nav.on_canvas and not sub:
+                gold = mix(gold, pill_gold, k)
+            icons.paint(p, icon_box, name, gold if selected else ink)
         badge = index.data(BADGE_ROLE)
         if not compact:
             mark = badge == DOT
@@ -181,7 +188,10 @@ class _Rows(QStyledItemDelegate):
                 p.rotate(-90 * turn if rtl else 90 * turn)
                 p.translate(-box.center())
                 hot = hovered and nav.over_arrow(row)
-                icons.paint(p, box, "chevron_left" if rtl else "chevron_right", t.text if hot else t.muted)
+                arrow = t.text if hot else t.muted
+                if selected and not nav.on_canvas:  # (on the ink pill: in the pill's own light words colour)
+                    arrow = mix(arrow, nav.pill_colours()[1], nav.settled())
+                icons.paint(p, box, "chevron_left" if rtl else "chevron_right", arrow)
                 p.restore()
                 if (hovered or lifted) and nav.can_drag(row):  # the grip beside it: sections can be moved
                     gx = cx + 14 + 4 if rtl else cx - 4 - 16
@@ -248,6 +258,7 @@ class NavList(QListWidget):
         self._mark_anim.setDuration(220)
         self._mark_anim.setEasingCurve(QEasingCurve.OutCubic)
         self._mark_anim.valueChanged.connect(self._mark_moved)
+        self._mark_anim.finished.connect(self.viewport().update)
         self.currentRowChanged.connect(self._slide_mark)
 
     # ---- looks
@@ -294,6 +305,25 @@ class NavList(QListWidget):
         self._mark_y = y
         self.viewport().update()
 
+    def settled(self) -> float:
+        """How far the pill has settled on its row (0 while it slides, up to 1 as it lands): the sidebar's pill
+        fills with the ink colour, and its row's words turn light, only as it arrives."""
+        if self.on_canvas:
+            return 0.0
+        if self._mark_anim.state() != QVariantAnimation.Running:
+            return 1.0
+        v = self._mark_anim.currentTime() / max(1, self._mark_anim.duration())
+        return max(0.0, min(1.0, (v - 0.55) / 0.45))
+
+    def pill_colours(self) -> tuple[QColor, QColor, QColor]:
+        """The settled pill: its fill, its words and its icon (the main button's colour, with the gold that
+        shows on it)."""
+        t = self.theme().tokens
+        fill = QColor(t.primary)
+        words = QColor(t.on_primary)
+        gold = QColor("#d9b36a") if fill.lightnessF() < 0.5 else QColor("#8a5f17")
+        return fill, words, gold
+
     def ground(self) -> QColor:
         """The colour behind the rows (the window's backdrop, or the page area for the Settings list)."""
         t = self.theme()
@@ -316,7 +346,10 @@ class NavList(QListWidget):
                     pill = pill.adjusted(0 if self.isRightToLeft() else cut, 0, -cut if self.isRightToLeft() else 0, 0)
                 path = QPainterPath()
                 path.addRoundedRect(pill, 8, 8)
-                p.fillPath(path, t.tokens.hover if self.on_canvas else t.tokens.select)
+                sub = index.data(KIND_ROLE) == "tool" and not self.compact()
+                k = 0.0 if sub else self.settled()  # (a tool under its section keeps the soft pill)
+                soft = t.tokens.hover if self.on_canvas else t.tokens.select
+                p.fillPath(path, mix(soft, self.pill_colours()[0], k) if k else soft)
                 p.end()
         super().paintEvent(e)
 

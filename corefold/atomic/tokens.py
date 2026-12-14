@@ -111,23 +111,23 @@ def palette(dark: bool, accent: QColor) -> Palette:
             dark=True, accent=a, on_accent=on_color(a), accent_soft=mix(surface, a, 0.16),
             accent_hover=a.lighter(110), backdrop=QColor("#151917"), canvas=QColor("#101412"),
             surface=surface, raised=QColor("#232826"), field=QColor("#252a27"), hover=QColor("#262b28"),
-            pressed=QColor("#2f3431"), border=QColor("#232826"), line_strong=QColor("#363c38"),
+            pressed=QColor("#2f3431"), border=QColor("#2a2f2c"), line_strong=QColor("#383e3a"),
             text=QColor("#f2f0e9"), muted=QColor("#a5a9a3"), subtle=QColor("#90958f"),
             danger=QColor("#ff6961"), success=QColor("#32d74b"), warning=QColor("#ffb340"),
             scrim=QColor(0, 0, 0, 150), select=QColor("#2b302d"), faint=QColor("#6b706b"))
         p.gold = QColor("#d9b36a")
     else:
         # paper: the cream of the Rakiza mark, kept very light so pages stay calm and bright
-        surface = QColor("#f5f3ee")
+        surface = QColor("#ffffff")  # (white cards on warm paper: crisp, like good stationery)
         p = Palette(
             dark=False, accent=a, on_accent=on_color(a), accent_soft=mix(QColor("#ffffff"), a, 0.10),
-            accent_hover=a.darker(110), backdrop=QColor("#f1efe9"), canvas=QColor("#fcfbf8"),
+            accent_hover=a.darker(110), backdrop=QColor("#eeebe3"), canvas=QColor("#f6f4ee"),
             surface=surface, raised=QColor("#ffffff"), field=QColor("#ffffff"), hover=QColor("#ebe9e3"),
-            pressed=QColor("#e1ded7"), border=QColor("#e6e3db"), line_strong=QColor("#d3cfc5"),
+            pressed=QColor("#e1ded7"), border=QColor("#e4e0d6"), line_strong=QColor("#d3cfc5"),
             text=QColor("#17201c"), muted=QColor("#585e5a"), subtle=QColor("#676c67"),
             danger=QColor("#d70015"), success=QColor("#1e7b34"), warning=QColor("#b25000"),
             scrim=QColor(20, 24, 22, 90), select=QColor("#e0ddd4"), faint=QColor("#a29f97"))
-        p.gold = QColor("#9a6b1f")
+        p.gold = QColor("#8a5f17")
     p.glyph = p.text
     p.primary, p.on_primary, p.primary_hover = p.accent, p.on_accent, p.accent_hover
     return p
