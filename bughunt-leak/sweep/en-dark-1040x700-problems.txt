@@ -1,0 +1,28 @@
+
+errors:
+
+notes:
+round 1: 5 windows, 316 widgets, 107 MB, 55762 Python objects
+round 2: 5 windows, 316 widgets, 108 MB, 56527 Python objects
+round 3: 5 windows, 316 widgets, 113 MB, 56559 Python objects
+round 4: 5 windows, 316 widgets, 115 MB, 56626 Python objects
+round 5: 5 windows, 316 widgets, 118 MB, 56693 Python objects
+round 6: 5 windows, 316 widgets, 118 MB, 56766 Python objects
+round 7: 5 windows, 316 widgets, 124 MB, 56334 Python objects
+round 8: 5 windows, 316 widgets, 127 MB, 56686 Python objects
+round 9: 5 windows, 316 widgets, 128 MB, 56464 Python objects
+round 10: 5 windows, 316 widgets, 127 MB, 57253 Python objects
+grew 1877 KB in 1 blocks at pathlib.py:630 > pathlib.py:586 > pathlib.py:574 > pathlib.py:415 > pathlib.py:404
+grew 26 KB in 27 blocks at sweeptest.py:893 > sweeptest.py:235 > sweeptest.py:605 > sweeptest.py:558
+grew 23 KB in 545 blocks at threading.py:1075 > threading.py:1012 > app.py:1619 > shellmenu.py:149 > shellmenu.py:110
+grew 15 KB in 92 blocks at sweeptest.py:893 > sweeptest.py:235 > sweeptest.py:598 > sweeptest.py:535
+grew 11 KB in 285 blocks at window.py:1347 > window.py:1369 > window.py:2734 > window.py:478 > window.py:171
+grew 11 KB in 61 blocks at sweeptest.py:893 > sweeptest.py:235 > sweeptest.py:598 > sweeptest.py:545
+grew 9 KB in 78 blocks at threading.py:1012 > app.py:1619 > shellmenu.py:149 > shellmenu.py:110 > shellmenu.py:85
+grew 8 KB in 188 blocks at sweeptest.py:235 > sweeptest.py:591 > sweeptest.py:205 > navbar.py:321 > navbar.py:151
+Python objects that grew: tuple +18673, QWidget +72, QScrollBar +48, CField +44, getset_descriptor +16, StgDict +8, QToolButton +8, ReferenceType +7
+after the app tidies up: 128 MB; with the picture cache emptied too: 118 MB (picture cache limit 10 MB)
+after 10 opens: 116 MB, 15 widgets, 5 windows
+after 20 opens: 116 MB, 15 widgets, 5 windows
+after 30 opens: 116 MB, 15 widgets, 5 windows
+after 40 opens: 116 MB, 15 widgets, 5 windows

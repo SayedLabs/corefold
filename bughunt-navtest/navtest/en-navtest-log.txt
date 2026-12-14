@@ -1,0 +1,68 @@
+2026-12-14 14:08:12,781 INFO window opened in 0.52 s: made 0.44 (sidebar 0.03, Home 0.24, Converter 0.01, laid out 0.03), brought up to date 0.00, shown 0.08, drawn 0.00
+2026-12-14 14:08:12,810 INFO the shortcut ctrl+win+t is used by another app
+2026-12-14 14:08:12,900 INFO running in the background: quick access
+2026-12-14 14:08:14,996 INFO archive files open with Rakiza Core
+2026-12-14 14:08:14,998 INFO running in the background: quick access, quick look
+2026-12-14 14:08:14,999 INFO tools in use: converter, archive, uninstaller, viewer
+2026-12-14 14:08:15,019 INFO image files open with Rakiza Core
+2026-12-14 14:08:15,030 INFO email files open with Rakiza Core
+2026-12-14 14:08:16,477 INFO right-click menu updated
+2026-12-14 14:08:21,642 INFO the shortcut win+shift+t is used by another app
+2026-12-14 14:08:21,643 INFO running in the background: capture, quick access, quick look
+2026-12-14 14:08:21,643 INFO tools in use: converter, archive, uninstaller, capture, viewer
+2026-12-14 14:08:26,118 INFO running in the background: capture, quick access, quick look
+2026-12-14 14:08:26,118 INFO tools in use: converter, archive, space, uninstaller, capture, viewer
+2026-12-14 14:08:27,362 INFO right-click menu updated
+2026-12-14 14:08:30,798 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:30,798 INFO tools in use: converter, archive, space, uninstaller, capture, viewer, clipboard
+2026-12-14 14:08:35,220 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:35,220 INFO tools in use: converter, archive, space, uninstaller, cloud, capture, viewer, clipboard
+2026-12-14 14:08:39,480 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:39,480 INFO tools in use: converter, archive, space, uninstaller, startup, cloud, capture, viewer, clipboard
+2026-12-14 14:08:43,997 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:43,997 INFO tools in use: converter, archive, space, uninstaller, startup, scan, cloud, capture, viewer, clipboard
+2026-12-14 14:08:45,397 INFO right-click menu updated
+2026-12-14 14:08:49,485 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:49,486 INFO tools in use: converter, pdf, archive, space, uninstaller, startup, scan, cloud, capture, viewer, clipboard
+2026-12-14 14:08:49,507 INFO pdf files open with Rakiza Core
+2026-12-14 14:08:54,107 INFO running in the background: clipboard, capture, quick access, quick look
+2026-12-14 14:08:54,108 INFO tools in use: converter, pdf, archive, rename, space, uninstaller, startup, scan, cloud, capture, viewer, clipboard
+2026-12-14 14:08:58,652 INFO running in the background: clipboard, capture, quick access, colors, quick look
+2026-12-14 14:08:58,652 INFO tools in use: converter, pdf, archive, rename, space, uninstaller, startup, scan, cloud, capture, viewer, colors, clipboard
+2026-12-14 14:09:03,333 INFO running in the background: clipboard, capture, quick access, colors, quick look
+2026-12-14 14:09:03,333 INFO tools in use: converter, pdf, archive, rename, hash, space, uninstaller, startup, scan, cloud, capture, viewer, colors, clipboard
+2026-12-14 14:09:07,820 INFO running in the background: clipboard, capture, quick access, colors, quick look
+2026-12-14 14:09:07,821 INFO tools in use: converter, pdf, archive, rename, hash, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard
+2026-12-14 14:09:12,386 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 14:09:12,386 INFO tools in use: converter, pdf, archive, rename, hash, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 14:09:17,086 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 14:09:17,086 INFO tools in use: converter, pdf, archive, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 14:09:21,645 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 14:09:21,645 INFO tools in use: converter, pdf, archive, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 14:09:26,227 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 14:09:26,227 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 14:12:21,321 INFO a Space helper stopped: reading in this copy instead
+Traceback (most recent call last):
+  File "D:\a\corefold\corefold\corefold\spacehelp.py", line 243, in answer
+    raise OSError("the helper stopped")
+OSError: the helper stopped
+2026-12-14 14:12:21,321 INFO a Space helper stopped: reading in this copy instead
+Traceback (most recent call last):
+  File "D:\a\corefold\corefold\corefold\spacehelp.py", line 243, in answer
+    raise OSError("the helper stopped")
+OSError: the helper stopped
+2026-12-14 14:12:21,482 INFO space map made: 157,688 files, 57,390 folders
+2026-12-14 14:12:24,845 INFO space map made: 13,421 files, 1,327 folders
+2026-12-14 14:12:26,490 INFO space map made: 13,421 files, 1,327 folders
+2026-12-14 14:12:28,626 INFO a Space helper stopped: reading in this copy instead
+Traceback (most recent call last):
+  File "D:\a\corefold\corefold\corefold\spacehelp.py", line 243, in answer
+    raise OSError("the helper stopped")
+OSError: the helper stopped
+2026-12-14 14:12:28,676 INFO a Space helper stopped: reading in this copy instead
+Traceback (most recent call last):
+  File "D:\a\corefold\corefold\corefold\spacehelp.py", line 243, in answer
+    raise OSError("the helper stopped")
+OSError: the helper stopped
+2026-12-14 14:12:28,782 INFO space map made: 13,421 files, 1,327 folders
+2026-12-14 14:12:29,661 INFO space map made: 1,582 files, 138 folders
