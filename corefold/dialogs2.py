@@ -335,12 +335,18 @@ class CropArea(QWidget):
         p.fillRect(QRectF(r.x(), sel.bottom(), r.width(), r.bottom() - sel.bottom()), shade)
         p.fillRect(QRectF(r.x(), sel.y(), sel.x() - r.x(), sel.height()), shade)
         p.fillRect(QRectF(sel.right(), sel.y(), r.right() - sel.right(), sel.height()), shade)
-        p.setPen(QPen(QColor(255, 255, 255), 2))
+        # (white with a thin dark rim: it shows on a light picture as well as a dark one)
+        rim = QColor(0, 0, 0, 150)
         p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(rim, 4))
         p.drawRect(sel)
+        p.setPen(QPen(QColor(255, 255, 255), 2))
+        p.drawRect(sel)
+        p.setPen(QPen(rim, 1))
+        p.setBrush(QColor(255, 255, 255))
         for cx, cy in ((sel.left(), sel.top()), (sel.right(), sel.top()), (sel.left(), sel.bottom()),
                        (sel.right(), sel.bottom())):
-            p.fillRect(QRectF(cx - 5, cy - 5, 10, 10), QColor(255, 255, 255))
+            p.drawRoundedRect(QRectF(cx - 5.5, cy - 5.5, 11, 11), 2, 2)
         p.end()
 
 

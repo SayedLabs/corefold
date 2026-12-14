@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from PySide6.QtCore import QEvent, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QIcon, QKeyEvent, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QFont, QGuiApplication, QFontMetrics, QIcon, QKeyEvent, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QAbstractItemView, QFrame, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
@@ -150,6 +150,9 @@ class CommandPalette(QWidget):
         self.search.setObjectName("paletteSearch")
         self.search.setPlaceholderText(placeholder)
         self.search.setClearButtonEnabled(False)
+        if QGuiApplication.layoutDirection() == Qt.RightToLeft:
+            # (typed English words stay on the right too, where the placeholder and the results are)
+            self.search.setAlignment(Qt.AlignRight | Qt.AlignAbsolute | Qt.AlignVCenter)
         self.search.textChanged.connect(self._filter)
         self.search.installEventFilter(self)
         lay.addWidget(self.search)
