@@ -358,8 +358,9 @@ class LibTile(QFrame):
         words.addWidget(name_label)
         self.line = ElidedLabel(tip.split("\n")[0], "tileLine")
         self.line.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.line.setVisible(bool(tip))
         words.addWidget(self.line)
+        if not tip:
+            self.line.hide()
         words.addStretch()
         if is_rtl():  # (a Latin name like "PDF" keeps to the right too, in line with the Arabic ones)
             for w in (name_label, self.line):
