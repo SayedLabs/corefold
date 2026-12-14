@@ -135,7 +135,7 @@ def read_folders(paths: list[str], keys: dict[str, int], numbers=None) -> bytes:
 def _std(which: int, mode: str):
     """The helper's end of a pipe (a copy without a console can start with sys.stdin/stdout unset)."""
     f = sys.stdin if which == 0 else sys.stdout
-    if f is not None:
+    if f is not None and hasattr(f, "buffer"):
         return f.buffer
     import ctypes
     import msvcrt
@@ -155,11 +155,22 @@ def helper_main(argv: list[str]) -> int:
     gc.disable()  # (nothing it makes points back at itself: Python's collector would only slow it down)
     inp, out = _std(0, "rb"), _std(1, "wb")
     keys: dict[str, int] = {}
+    # (what comes in is read on a thread of its own, so the window's copy never waits to hand over the next
+    # folders while this one is still writing its answer: each would wait for the other for ever)
+    frames: queue.SimpleQueue = queue.SimpleQueue()
+
+    def take_in():
+        while True:
+            try:
+                data = _recv(inp)
+            except (OSError, ValueError):
+                data = None
+            frames.put(data)
+            if not data:
+                return
+    threading.Thread(target=take_in, daemon=True, name="corefold-space-helper-in").start()
     while True:
-        try:
-            data = _recv(inp)
-        except (OSError, ValueError):
-            return 1
+        data = frames.get()
         if not data:
             return 0
         try:
@@ -206,12 +217,25 @@ class _Helper:
             log.info("a Space helper couldn't start: reading in this copy instead", exc_info=True)
             self.proc = None
 
-    def read(self, paths: list[str], numbers: array, keys: dict[str, int]) -> list[bytes]:
-        """What's in these folders (read_folders' frame, unpacked). keys: the extension numbers the helper has
-        given so far (reading here carries on from them)."""
+        self.sent: list[tuple[list[str], array]] = []   # folders handed over, not answered yet (oldest first)
+
+    def hand(self, paths: list[str], numbers: array) -> None:
+        """Folders to read (answered in turn by answer(): the helper reads the next while this copy puts the
+        last ones on the map)."""
+        self.sent.append((paths, numbers))
         if self.proc is not None:
             try:
                 _send(self.proc.stdin, _pack([numbers.tobytes(), _text(paths)]))
+            except (OSError, ValueError):
+                log.info("a Space helper stopped: reading in this copy instead", exc_info=True)
+                self.close(kill=True)
+
+    def answer(self, keys: dict[str, int]) -> list[bytes]:
+        """What's in the oldest folders handed over (read_folders' frame, unpacked). keys: the extension numbers
+        the helper has given so far (reading here carries on from them)."""
+        paths, numbers = self.sent.pop(0)
+        if self.proc is not None:
+            try:
                 data = _recv(self.proc.stdout)
                 if data is None:
                     raise OSError("the helper stopped")
@@ -271,13 +295,20 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
     found = [space._Found() for _ in range(n)]
     last = {"path": str(top.path)}
     helpers: list[_Helper] = []
+    stats = {"waiting": 0.0, "putting": 0.0, "batches": 0}
     helpers_lock = threading.Lock()
 
-    def take() -> list | None:
+    def take(wait: bool = True) -> list | None:
         """Folders to read next (the queue holds lists of them): a few to begin with, more once there are plenty
-        waiting (so each helper gets its share), None when the look is over."""
-        batch = todo.get()
+        waiting (so each helper gets its share), None when the look is over (or, not waiting, when there are
+        none right now)."""
+        try:
+            batch = todo.get() if wait else todo.get_nowait()
+        except queue.Empty:
+            return None
         if batch is None:
+            if not wait:
+                todo.put(None)
             return None
         want = max(1, min(BATCH, left[0] // (2 * n)))
         while len(batch) < want:
@@ -298,17 +329,35 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
         helper = _Helper(low)
         with helpers_lock:
             helpers.append(helper)
+        def hand(batch):
+            helper.hand([p for _f, p, _a in batch], array("q", [a for _f, _p, a in batch]))
+            waiting.append(batch)
+
+        waiting: list = []   # (handed to the helper, oldest first: two at most, so it's never idle for long)
         try:
             while True:
-                batch = take()
-                if batch is None:
-                    return
+                if not waiting:
+                    batch = take()
+                    if batch is None:
+                        return
+                    hand(batch)
+                if len(waiting) < 2:
+                    more = take(wait=False)
+                    if more:
+                        hand(more)
+                batch = waiting.pop(0)
                 try:
-                    if stop.is_set() or (cancel is not None and cancel.is_set()):
-                        continue
                     try:
-                        _put(batch, helper.read([p for _f, p, _a in batch], array("q", [a for _f, _p, a in batch]),
-                                                mine.keys), mine)
+                        t0 = time.perf_counter()
+                        parts = helper.answer(mine.keys)
+                        t1 = time.perf_counter()
+                        if not (stop.is_set() or (cancel is not None and cancel.is_set())):
+                            _put(batch, parts, mine)
+                        t2 = time.perf_counter()
+                        with count_lock:  # (how the time went: for scripts/spacespeed.py)
+                            stats["waiting"] += t1 - t0
+                            stats["putting"] += t2 - t1
+                            stats["batches"] += 1
                     except Exception:
                         log.warning("couldn't read %d folders", len(batch), exc_info=True)
                 finally:
@@ -414,7 +463,9 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
     for index, folder in made_folders:
         by_index[index] = folder
     order = [f for f in by_index if f is not None]
+    t = time.monotonic()
     space._wrap_up(result, by_index, found)
+    wrapped = time.monotonic() - t
     result.denied = sum(f.denied for f in found)
     result.cloud = sum(f.cloud for f in found)
     result.linked = sum(f.linked for f in found)
@@ -422,6 +473,7 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
     result.folders = top.folders
     result.seconds = time.monotonic() - started
     result.made = made
+    result.helper_stats = dict(stats, wrap_up=wrapped, helpers=n)
     return result
 
 

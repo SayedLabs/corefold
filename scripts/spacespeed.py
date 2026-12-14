@@ -88,7 +88,11 @@ for i in range(RUNS):
         from corefold import spacehelp
         for n in (spacehelp.helpers_for(), 16):
             r, run[f"helpers_{n}_s"] = timed(f"look with {n} helper processes", spacehelp.scan, ROOT, None, None, n)
-            print(f"    {r.files:,} files, {r.folders:,} folders", flush=True)
+            st = getattr(r, "helper_stats", {})
+            print(f"    {r.files:,} files, {r.folders:,} folders | {st.get('batches', 0):,} batches, threads waited "
+                  f"{st.get('waiting', 0):.1f} s and put on the map {st.get('putting', 0):.1f} s in all, "
+                  f"wrap_up {st.get('wrap_up', 0):.2f} s", flush=True)
+            run[f"helpers_{n}_stats"] = st
             del r
             gc.collect()
     except ImportError:
