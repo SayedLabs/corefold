@@ -3723,4 +3723,8 @@ STRINGS: dict[str, str] = {
     "Every setting on this page goes back to how Rakiza Core comes.": "Bu sayfadaki tüm ayarlar Rakiza Core'un ilk hâline döner.",
     "Reset": "Sıfırla",
     "For JPG and WebP. Higher means better quality, but a bigger file.": "JPG ve WebP için. Daha yüksek, daha iyi kalite ama daha büyük dosya demektir.",
+    "Open drives at once with the map from last time": "Sürücüleri son haritayla anında aç",
+    "Rakiza Core keeps each map on this PC (only the names and sizes of files, in your own user folder). Opening the drive again shows it at once, and it's brought up to date while you look.": "Rakiza Core her haritayı bu bilgisayarda saklar (yalnızca dosyaların adları ve boyutları, kendi kullanıcı klasörünüzde). Sürücüyü yeniden açtığınızda anında görünür ve siz bakarken güncellenir.",
+    "The map from last time, brought up to date while you look.": "Son harita, siz bakarken güncellenir.",
+    "This is the map from last time ({when}). Rakiza Core is looking through the drive again and the map follows when it's done: you can use it meanwhile.": "Bu, son haritadır ({when}). Rakiza Core sürücüye yeniden bakıyor ve bitince harita güncellenir: bu sırada kullanabilirsiniz.",
 }

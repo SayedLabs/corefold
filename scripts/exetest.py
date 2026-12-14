@@ -89,6 +89,38 @@ def click(ctrl):
     mouse.click(coords=((r.left + r.right) // 2, (r.top + r.bottom) // 2))
 
 
+def space_helpers():
+    """Space's helper processes are the built RakizaCore.exe itself (--space-helper): each must answer, and a look
+    shared between them must make the same map as one made in this copy."""
+    from array import array
+
+    from corefold import space, spacehelp
+    real = spacehelp._command
+    spacehelp._command = lambda: ([str(EXE), spacehelp.ARG], {})
+    try:
+        h = spacehelp._Helper(False)
+        h.hand([str(ROOT)], array("q", [7]))
+        parts = h.answer({})
+        answered = h.proc is not None
+        h.close()
+        check(answered and "corefold" in spacehelp._untext(parts[10])[0].split("\n"),
+              "RakizaCore.exe --space-helper reads a folder and answers")
+        t = time.monotonic()
+        shared = spacehelp.scan(ROOT / "corefold", helpers=3)  # (nothing in it changes meanwhile)
+        took = time.monotonic() - t
+        alone = space.scan(ROOT / "corefold", workers=4)
+        check((shared.files, shared.folders, shared.root.size) == (alone.files, alone.folders, alone.root.size),
+              f"a Space look shared between RakizaCore.exe helpers makes the same map ({shared.files:,} files, "
+              f"{took:.1f} s)")
+    finally:
+        spacehelp._command = real
+
+
+try:
+    space_helpers()
+except Exception as e:
+    check(False, f"Space's helper processes: {e!r}")
+
 proc = subprocess.Popen([str(EXE), "--page", "Files"])
 watch = None
 if os.name == "nt":  # every window RakizaCore.exe (and what it starts) shows: none may only flash

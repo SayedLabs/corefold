@@ -174,6 +174,10 @@ class Scan:
     fast: bool = False          # (read from the drive's own table: mftscan)
     linked: int = 0             # bytes of Windows' files that are also somewhere else (hard links): counted once
     watch: "Watch | None" = None                  # Windows telling what changes in it (while the map is kept)
+    made: float = 0.0           # when the look was (time.time())
+    saved: float = 0.0          # when it was kept on the disk (a map read back from there: see load_map)
+    stale: bool = False         # the map from last time (load_map), until the drive is looked through again
+    to_keep: tuple | None = None  # (what freeze() took of it, until it's written to the disk)
 
 
 def _skip_dir(entry: os.DirEntry) -> bool:
@@ -1187,6 +1191,220 @@ def remember(result: Scan, file: Path | None = None) -> None:
         os.replace(tmp, file)
     except OSError:
         log.warning("couldn't keep the folder sizes for next time", exc_info=True)
+
+
+# ----------------------------------------------------------------------------- the map kept for next time
+
+MAP_MAGIC = b"RKMAP1\0\0"
+KEEP_MAPS_SAVED = 8           # maps kept on the disk (the ones looked at longest ago go)
+MAP_MAX_BYTES = 2 << 30       # (a saved map saying it's bigger than this is not believed)
+
+
+def _maps_dir() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA") or str(Path.home())) / "Rakiza Core" / "Space maps"
+
+
+def map_file(root: Path, folder: Path | None = None) -> Path:
+    """Where the map of a drive or folder is kept between visits."""
+    key = os.path.normcase(str(Folder(str(root)).path))
+    return (folder or _maps_dir()) / (hashlib.sha1(key.encode("utf-8", "surrogatepass")).hexdigest()[:20] + ".map")
+
+
+def _pairs(rows) -> list:
+    return [list(r) for r in rows]
+
+
+def save_map(result: Scan | None, file: Path | None = None, frozen: tuple | None = None) -> bool:
+    """Keeps the map on the disk (compact, a small part of the room it takes in memory), so the next visit
+    shows it at once (load_map). Either nothing else changes the map while it's written, or frozen holds
+    what freeze() took of it (then result isn't needed). Whether it was kept."""
+    import zlib
+    rows, meta = frozen if frozen is not None else freeze(result)
+    file = file or map_file(Path(meta["root"]))
+    n = len(rows)
+    parents = array("i", bytes(4 * n))
+    sizes_f, files_f, folders_f = array("q", bytes(8 * n)), array("q", bytes(8 * n)), array("q", bytes(8 * n))
+    newest = array("d", bytes(8 * n))
+    flags = bytearray(n)          # 1: Windows said no; 2: its files' times are kept
+    own_n = array("i", bytes(4 * n))
+    all_sizes, all_times = array("q"), array("f")
+    names, file_names = [], []
+    index: dict[int, int] = {}
+    for i, (f, parent, fnames, fsizes, ftimes, size, files, folders, new, denied) in enumerate(rows):
+        index[id(f)] = i
+        parents[i] = index.get(id(parent), -1) if i else -1
+        names.append(f.name)
+        sizes_f[i], files_f[i], folders_f[i], newest[i] = size, files, folders, new
+        own_n[i] = len(fsizes)
+        if fsizes:
+            all_sizes.extend(fsizes)
+            file_names.append(fnames)
+            if len(ftimes) == len(fsizes):
+                all_times.extend(ftimes)
+                flags[i] |= 2
+        else:
+            file_names.append("")
+        if denied:
+            flags[i] |= 1
+    if min(parents[1:], default=0) < 0:  # (a folder whose folder wasn't kept: the map changed as it was taken)
+        return False
+    meta = dict(meta, saved=time.time(), folders_n=n)
+    parts = [parents.tobytes(), sizes_f.tobytes(), files_f.tobytes(), folders_f.tobytes(), newest.tobytes(),
+             bytes(flags), own_n.tobytes(), all_sizes.tobytes(), all_times.tobytes(),
+             "\0".join(names).encode("utf-8", "surrogatepass"),
+             "\0".join(file_names).encode("utf-8", "surrogatepass")]
+    meta["parts"] = [len(p) for p in parts]
+    head = json.dumps(meta).encode("utf-8")
+    tmp = file.with_name(file.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with open(tmp, "wb") as out:
+            out.write(MAP_MAGIC + len(head).to_bytes(4, "little") + head)
+            z = zlib.compressobj(1)
+            for p in parts:
+                out.write(z.compress(p))
+            out.write(z.flush())
+        os.replace(tmp, file)
+    except OSError:
+        log.warning("couldn't keep the map for next time", exc_info=True)
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False
+    _tidy_maps(file.parent)
+    return True
+
+
+def freeze(result: Scan) -> tuple:
+    """What save_map needs of the map, taken at once on the thread that changes it (the window's): it can carry
+    on changing the map while it's written, as a folder's own files are replaced, never changed in place.
+    Folders come after the folder they're in."""
+    rows = []
+    todo = [result.root]
+    while todo:
+        f = todo.pop()
+        kids = list(f.children)
+        rows.append((f, f.parent, f.names, f.sizes, f.times, f.size, f.files, f.folders, f.newest, f.denied))
+        todo.extend(reversed(kids))
+    meta = {"root": str(result.root.path), "files": result.files, "folders": result.folders,
+            "denied": result.denied, "cloud": result.cloud, "linked": result.linked, "fast": result.fast,
+            "seconds": result.seconds, "since": result.since, "made": result.made or time.time(),
+            "biggest": _pairs(result.biggest), "old": _pairs(result.old), "grew": _pairs(result.grew),
+            "kinds": dict(result.kinds), "types": {k: list(v) for k, v in list(result.types.items())},
+            "biggest_kind": {k: _pairs(v) for k, v in list(result.biggest_kind.items())},
+            "biggest_type": {k: _pairs(v) for k, v in list(result.biggest_type.items())}}
+    return rows, meta
+
+
+def _tidy_maps(folder: Path) -> None:
+    try:
+        maps = sorted(folder.glob("*.map"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for old in maps[KEEP_MAPS_SAVED:]:
+            old.unlink(missing_ok=True)
+        for tmp in folder.glob("*.tmp"):  # (left by a copy that was stopped while writing)
+            if time.time() - tmp.stat().st_mtime > 3600:
+                tmp.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def load_map(file: Path) -> Scan | None:
+    """A map save_map kept (None when there's none, or it can't be read). Its folders are the same as a look's
+    (see Folder): it can be followed as the disk changes, and kept again."""
+    import zlib
+    try:
+        with open(file, "rb") as f:
+            if f.read(len(MAP_MAGIC)) != MAP_MAGIC:
+                return None
+            head_n = int.from_bytes(f.read(4), "little")
+            if not 0 < head_n < 64 << 20:
+                return None
+            meta = json.loads(f.read(head_n).decode("utf-8"))
+            lens = [int(x) for x in meta["parts"]]
+            if len(lens) != 11 or min(lens) < 0 or sum(lens) > MAP_MAX_BYTES:
+                return None
+            body = zlib.decompress(f.read())
+        if len(body) != sum(lens):
+            return None
+        cut, parts = 0, []
+        for n in lens:
+            parts.append(body[cut:cut + n])
+            cut += n
+        del body
+        parents, sizes_f, files_f, folders_f = array("i"), array("q"), array("q"), array("q")
+        newest, own_n, all_sizes, all_times = array("d"), array("i"), array("q"), array("f")
+        for a, p in zip((parents, sizes_f, files_f, folders_f, newest), parts[:5]):
+            a.frombytes(p)
+        flags = parts[5]
+        own_n.frombytes(parts[6])
+        all_sizes.frombytes(parts[7])
+        all_times.frombytes(parts[8])
+        names = parts[9].decode("utf-8", "surrogatepass").split("\0")
+        file_names = parts[10].decode("utf-8", "surrogatepass").split("\0")
+        del parts
+        n = int(meta["folders_n"])
+        if not (len(parents) == len(sizes_f) == len(files_f) == len(folders_f) == len(newest) == len(flags)
+                == len(own_n) == len(names) == len(file_names) == n) or n < 1 or sum(own_n) != len(all_sizes):
+            return None
+        folders: list[Folder] = [None] * n  # type: ignore[list-item]
+        new = Folder.__new__
+        at_s = at_t = 0
+        for i, (p, name, fnames, k, flag) in enumerate(zip(parents, names, file_names, own_n, flags)):
+            f = new(Folder)
+            f.name = name
+            f.children = []
+            if i:
+                if not 0 <= p < i:
+                    return None
+                parent = folders[p]
+                f.parent = parent
+                parent.children.append(f)
+            else:
+                f.parent = None
+            f.size, f.files, f.folders, f.newest = sizes_f[i], files_f[i], folders_f[i], newest[i]
+            f.denied = bool(flag & 1)
+            if k:
+                f.names = fnames
+                f.sizes = all_sizes[at_s:at_s + k]
+                at_s += k
+                if flag & 2:
+                    f.times = all_times[at_t:at_t + k]
+                    at_t += k
+                else:
+                    f.times = _NO_TIMES
+            else:
+                f.names, f.sizes, f.times = "", _NO_SIZES, _NO_TIMES
+            folders[i] = f
+        result = Scan(folders[0])
+        result.biggest = [(int(s), str(p)) for s, p in meta["biggest"]]
+        result.old = [(int(s), str(p), float(t)) for s, p, t in meta["old"]]
+        result.grew = [(int(s), str(p)) for s, p in meta.get("grew", [])]
+        result.kinds = {str(k): int(v) for k, v in meta["kinds"].items()}
+        result.types = {str(k): (int(v[0]), int(v[1])) for k, v in meta["types"].items()}
+        result.biggest_kind = {str(k): [(int(s), str(p)) for s, p in v] for k, v in meta["biggest_kind"].items()}
+        result.biggest_type = {str(k): [(int(s), str(p)) for s, p in v] for k, v in meta["biggest_type"].items()}
+        for key in ("files", "folders", "denied", "cloud", "linked"):
+            setattr(result, key, int(meta.get(key, 0)))
+        result.fast = bool(meta.get("fast"))
+        result.seconds = float(meta.get("seconds", 0))
+        result.since = float(meta.get("since", 0))
+        result.made = float(meta.get("made", 0))
+        result.saved = float(meta.get("saved", 0))
+        return result
+    except (OSError, ValueError, KeyError, TypeError, IndexError, zlib.error, UnicodeDecodeError, MemoryError):
+        log.info("couldn't read the map kept from last time (%s)", file.name, exc_info=True)
+        return None
+
+
+def forget_saved_maps(folder: Path | None = None) -> None:
+    """Deletes every map kept for next time (the setting turned off)."""
+    folder = folder or _maps_dir()
+    try:
+        for p in folder.glob("*.map"):
+            p.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def squarify(sizes: list[float], x: float, y: float, w: float, h: float) -> list[tuple[float, float, float, float]]:

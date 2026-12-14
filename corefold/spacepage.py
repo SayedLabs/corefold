@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QButtonGroup, QCheckBox, QFileDialog
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, \
     QSplitter, QStackedWidget, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from . import icons, mftscan, sheet, space, work
+from . import icons, mftscan, sheet, space, spacehelp, work
 from .atomic import tokens
 from .atomic.tokens import alpha, on_color
 from .atomic.widgets import Dropdown, FlowLayout, GlowPanel, Group
@@ -1264,6 +1264,14 @@ class SpacePage(QWidget):
         self.fast_look.setChecked(bool(self.c.settings.space_fast_look))
         self.fast_look.toggled.connect(self._fast_look_changed)
         dl.addWidget(self.fast_look)
+        # each map kept on the disk: opening the drive again shows it at once, then it's brought up to date
+        self.keep_maps = QCheckBox(tr("Open drives at once with the map from last time"))
+        self.keep_maps.setToolTip(tr("Rakiza Core keeps each map on this PC (only the names and sizes of files, in "
+                                     "your own user folder). Opening the drive again shows it at once, and it's "
+                                     "brought up to date while you look."))
+        self.keep_maps.setChecked(bool(self.c.settings.space_keep_maps))
+        self.keep_maps.toggled.connect(self._keep_maps_changed)
+        dl.addWidget(self.keep_maps)
         lay.addWidget(self.drives_box, 1)
         # looking (with Stop): a ring that goes round, with what it found so far
         self.busy_box = QWidget()
@@ -1345,8 +1353,9 @@ class SpacePage(QWidget):
         line.addWidget(self.summary, 1)
         self.live_badge = _label("", "muted")
         self.live_badge.setTextFormat(Qt.RichText)
-        self.live_badge.setToolTip(tr("Windows tells Rakiza Core what changes on the disk, and the map follows "
-                                      "it as it happens: no need to look again"))
+        self._live_tip = tr("Windows tells Rakiza Core what changes on the disk, and the map follows it as it "
+                            "happens: no need to look again")
+        self.live_badge.setToolTip(self._live_tip)
         self.live_badge.hide()
         line.addWidget(self.live_badge, 0, Qt.AlignRight | Qt.AlignTop)
         ml.addLayout(line)
@@ -1428,7 +1437,13 @@ class SpacePage(QWidget):
         self.drives = space.drives()
         for d in self.drives:
             kept = self.kept.get(_key(Path(d.path)))
-            card = DriveCard(self.c.theme, d, seen=kept[2] if kept else None)
+            seen = kept[2] if kept else None
+            if seen is None and self.c.settings.space_keep_maps:  # (its map is on the disk: it opens at once too)
+                try:
+                    seen = space.map_file(Path(d.path)).stat().st_mtime
+                except OSError:
+                    pass
+            card = DriveCard(self.c.theme, d, seen=seen)
             card.setObjectName("driveCard")
             card.clicked.connect(lambda _=False, p=d.path: self.start_scan(Path(p)))
             cards.append(card)
@@ -1465,6 +1480,24 @@ class SpacePage(QWidget):
         self.c.settings.space_fast_look = bool(on)
         self.c.settings.save()
 
+    def _keep_maps_changed(self, on: bool):
+        self.c.settings.space_keep_maps = bool(on)
+        self.c.settings.save()
+        if not on:  # (the maps kept on the disk go too)
+            threading.Thread(target=space.forget_saved_maps, daemon=True, name="corefold-space-forget").start()
+
+    def _keep_on_disk(self, frozen):
+        """Writes a map to the disk for next time, on a thread of its own (frozen: what space.freeze took)."""
+        if frozen is None or not self.c.settings.space_keep_maps:
+            return
+
+        def write():
+            try:
+                space.save_map(None, frozen=frozen)
+            except Exception:
+                log.warning("couldn't keep the map for next time", exc_info=True)
+        threading.Thread(target=write, daemon=True, name="corefold-space-keep").start()
+
     def _pick_folder(self):
         folder = QFileDialog.getExistingDirectory(self, tr("Look at a folder"), str(Path.home()))
         if folder:
@@ -1479,6 +1512,11 @@ class SpacePage(QWidget):
             self.root = root
             self._show_map(kept[0], kept[1])
             return
+        if not again and self.c.settings.space_keep_maps:
+            saved = space.map_file(root)
+            if saved.is_file():  # looked through before: that map at once, brought up to date in the background
+                self._open_saved(root, saved)
+                return
         self._new_cancel()
         self.root = root
         self.drives_box.hide()
@@ -1503,18 +1541,71 @@ class SpacePage(QWidget):
         if fast:
             self.busy_line.set_full(tr("Reading the drive's list of files. Windows asks for permission first."))
 
+        keep = bool(self.c.settings.space_keep_maps)
+
         def work(progress):
             # (numpy, which the look uses, is read in first: its hundreds of objects made while the map's folders
             # are, in between them, would keep Python's memory in pieces after the map is let go)
             import numpy  # noqa: F401
+            made = time.time()
             result = mftscan.fast_scan(root, cancel) if fast else None
             if result is None and not cancel.is_set():  # (said no, or it didn't work: the usual way)
-                result = space.scan(root, cancel, lambda *a: progress(a))
+                result = spacehelp.scan(root, cancel, lambda *a: progress(a))
             elif result is None:
                 result = space.Scan(space.Folder(str(root)), cancelled=True)
+            result.made = made
             space.remember(result)
+            if keep and not result.cancelled:  # (kept on the disk once it shows: see _scanned)
+                result.to_keep = space.freeze(result)
             return result
         self.job = _work(work, self._scan_progress, self._scanned)
+
+    def _open_saved(self, root: Path, file: Path):
+        """The map kept from the last look at root, read back (well under a second for millions of files) and
+        shown; then the drive is looked through again quietly, by helper processes, and the fresh map takes its
+        place, at the same folder. Windows tells what changes from now on, as for any map."""
+        self._new_cancel()
+        self.root = root
+        self.drives_box.hide()
+        self.map_box.hide()
+        self.busy_box.show()
+        self._show_banner()
+        self.busy_title.setText(tr("Opening {name}…", name=ltr(str(root))))
+        self.busy_line.set_full(tr("The map from last time, brought up to date while you look."))
+        self.spinner.set_text("", "")
+        self.spinner.set_fraction(None)
+        self.busy_eta.setText("")
+        self._new_watch = space.Watch(root)
+        if not self._new_watch.start():
+            self._new_watch = None
+        else:
+            self._watches.append(self._new_watch)
+
+        def work(_progress):
+            import numpy  # noqa: F401  (as for a look: see start_scan)
+            result = space.load_map(file)
+            if result is None or os.path.normcase(str(result.root.path)) != os.path.normcase(str(space.Folder(
+                    str(root)).path)):
+                return None
+            return result
+
+        def done(result):
+            if not _alive(self):
+                return
+            if isinstance(result, space.Scan):
+                result.stale = True
+                self._scanned(result)
+                if self.kept.get(_key(root), [None])[0] is result:
+                    self._make_again_quietly(result, now=True)
+                return
+            if isinstance(result, Exception):
+                log.warning("couldn't open the map kept from last time", exc_info=result)
+            self.job = None  # (it can't be read: looked through the usual way)
+            watch, self._new_watch = getattr(self, "_new_watch", None), None
+            self._unwatch(watch)
+            self.busy_box.hide()
+            self.start_scan(root, again=True)
+        self.job = _work(work, lambda _p: None, done)
 
     def look_at(self, root: Path):
         """From Explorer's right-click ("See what fills this"): the map of that folder or drive, whatever Space
@@ -1574,11 +1665,13 @@ class SpacePage(QWidget):
             return
         log.info("space map made: %s files, %s folders", f"{result.files:,}", f"{result.folders:,}")
         self._drop_map(_key(self.root))
-        self.kept[_key(self.root)] = [result, result.root, time.time()]
+        self.kept[_key(self.root)] = [result, result.root, result.made if result.stale and result.made else time.time()]
         self.kept.move_to_end(_key(self.root))
         while len(self.kept) > KEEP_MAPS:
             self._drop_map(next(iter(self.kept)))
         self._show_map(result, result.root)
+        frozen, result.to_keep = result.to_keep, None
+        self._keep_on_disk(frozen)
 
     def _unwatch(self, watch):
         if watch is None:
@@ -1631,11 +1724,21 @@ class SpacePage(QWidget):
 
     def _show_live(self):
         s = self.scan
+        stale = s is not None and s.stale
         on = s is not None and s.watch is not None and s.watch.alive
-        if on:
+        if stale:  # (the map from last time, while the drive is looked through again)
+            dot = self.c.theme.muted.name()
+            self.live_badge.setText(f"<span style='color:{dot}'>●</span>&nbsp;{html.escape(tr('Updating…'))}")
+            self.live_badge.setToolTip(tr("This is the map from last time ({when}). Rakiza Core is looking through "
+                                          "the drive again and the map follows when it's done: you can use it "
+                                          "meanwhile.", when=time_ago(getattr(s, "made", 0) or time.time())))
+        elif on:
             dot = self.c.theme.accent.name()
             self.live_badge.setText(f"<span style='color:{dot}'>●</span>&nbsp;{html.escape(tr('Live'))}")
-        self.live_badge.setVisible(on)
+            self.live_badge.setToolTip(self._live_tip)
+        else:
+            self.live_badge.clear()
+        self.live_badge.setVisible(on or stale)
 
     def _live_tick(self):
         """Reads again the folders Windows said changed (a few hundred at most each time), on a helper
@@ -1681,37 +1784,66 @@ class SpacePage(QWidget):
         self._live_job = _work(lambda _p: space.read_again(jobs, cancel), lambda _: None, done,
                                name="corefold-space-live")
 
-    def _make_again_quietly(self, s: space.Scan):
-        """Windows lost count of what changed (a great many files at once): the map is made again in the
-        background, slowly, while this one stays; then it takes its place, at the same folder."""
+    def _make_again_quietly(self, s: space.Scan, now: bool = False):
+        """The map is made again in the background, by helper processes below normal priority, while this one
+        stays; then it takes its place, at the same folder. When Windows lost count of what changed (a great
+        many files at once), and (now) for the map from last time, read back from the disk."""
         key = _key(s.root.path)
-        if time.time() - self._quiet_at.get(key, 0) < QUIET_AGAIN_AFTER:
+        if not now and time.time() - self._quiet_at.get(key, 0) < QUIET_AGAIN_AFTER:
             QTimer.singleShot(QUIET_AGAIN_AFTER * 1000, lambda: s.watch is not None and s.watch.note((), lost=True))
+            return
+        if self._live_job is not None:  # (folders being read again: after that)
+            QTimer.singleShot(500, lambda: self._make_again_quietly(s, now))
             return
         self._quiet_at[key] = time.time()
         cancel = self.cancel
+        keep = bool(self.c.settings.space_keep_maps)
+        if s.watch is not None:
+            s.watch.take()  # (what changed until now is in the fresh map: from here on, it's caught up after)
+
+        stale = bool(s.stale)
+
+        def again(_p):
+            made = time.time()
+            fresh = spacehelp.scan(s.root.path, cancel, low=True)
+            fresh.made = made
+            if stale and not fresh.cancelled:  # (what grew since the last look, as a look says)
+                space.remember(fresh)
+            if keep and not fresh.cancelled:
+                fresh.to_keep = space.freeze(fresh)
+            return fresh
 
         def done(fresh):
             self._live_job = None
             if not _alive(self) or not isinstance(fresh, space.Scan) or fresh.cancelled:
+                if isinstance(fresh, Exception):
+                    log.warning("couldn't make the map again", exc_info=fresh)
+                if _alive(self) and s.stale and self.scan is s:
+                    s.stale = False  # (it stays the map from last time: Look again makes a fresh one)
+                    self._show_live()
                 return
+            frozen, fresh.to_keep = fresh.to_keep, None
             kept = self.kept.get(key)
             if kept is None or kept[0] is not s:  # (let go of meanwhile)
                 return
             fresh.watch, s.watch = s.watch, None
-            fresh.grew, fresh.since = s.grew, s.since
+            if not stale:
+                fresh.grew, fresh.since = s.grew, s.since
             here = kept[1]
             try:
                 inside = os.path.relpath(str(here.path), str(s.root.path)) if here is not s.root else ""
             except ValueError:
                 inside = ""
-            kept[0], kept[1] = fresh, space.folder_at(fresh, "" if inside == "." else inside)
+            kept[0], kept[1], kept[2] = fresh, space.folder_at(fresh, "" if inside == "." else inside), time.time()
             if self.scan is s:
                 self.scan = fresh
                 self.here = kept[1]
                 self._map_changed()
-        self._live_job = _work(lambda _p: space.scan(s.root.path, cancel, workers=4), lambda _: None, done,
-                               name="corefold-space-again")
+                self._show_live()
+                self._summary()
+            self._keep_on_disk(frozen)
+        self._live_job = _work(again, lambda _: None, done, name="corefold-space-again")
+        self._show_live()
 
     def _visible(self) -> tuple:
         """What the map and the list show, roughly (sizes as written): nothing to redraw when it's the same."""
