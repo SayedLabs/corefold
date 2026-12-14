@@ -1,0 +1,15 @@
+2026-12-14 16:10:28,719 INFO starting Rakiza Core 0.0.337-bughunt
+2026-12-14 16:10:28,879 INFO tools in use: converter, archive, uninstaller; resting for now: viewer, capture, clipboard, scan, colors, awake, organizer
+2026-12-14 16:10:29,374 INFO window opened in 0.49 s: made 0.28 (sidebar 0.02, Home 0.22, laid out 0.02), brought up to date 0.08, shown 0.13, drawn 0.00
+2026-12-14 16:10:32,106 INFO right-click menu updated
+2026-12-14 16:10:36,170 INFO archive files open with Rakiza Core
+2026-12-14 16:10:38,351 INFO tools in use: converter, archive, space, uninstaller
+2026-12-14 16:10:39,156 INFO right-click menu updated
+2026-12-14 16:10:46,820 INFO tools in use: converter, archive, space, uninstaller, cloud
+2026-12-14 16:10:52,617 INFO tools in use: converter, archive, space, uninstaller, startup, cloud
+2026-12-14 16:11:07,220 INFO tools in use: converter, archive, rename, space, uninstaller, startup, cloud
+2026-12-14 16:11:14,410 INFO tidied up memory
+2026-12-14 16:11:15,696 INFO tools in use: converter, archive, rename, hash, space, uninstaller, startup, cloud
+2026-12-14 16:11:22,296 INFO tools in use: converter, archive, rename, hash, space, uninstaller, startup, network, cloud
+2026-12-14 16:11:30,083 INFO tools in use: converter, archive, rename, hash, backup, space, uninstaller, startup, network, cloud
+2026-12-14 16:11:37,658 INFO tools in use: converter, archive, unlock, rename, hash, backup, space, uninstaller, startup, network, cloud

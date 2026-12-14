@@ -1,0 +1,12 @@
+
+errors:
+
+notes:
+round 1: 9 windows, 942 widgets, 198 MB, 66009 Python objects
+round 2: 9 windows, 942 widgets, 202 MB, 66380 Python objects
+round 3: 9 windows, 942 widgets, 204 MB, 66113 Python objects
+memory as tools come and go (198 → 202 → 204 MB, 1.4 MB a round)
+after 10 opens: 179 MB, 15 widgets, 5 windows
+after 20 opens: 181 MB, 15 widgets, 5 windows
+after 30 opens: 182 MB, 15 widgets, 5 windows
+after 40 opens: 183 MB, 15 widgets, 5 windows

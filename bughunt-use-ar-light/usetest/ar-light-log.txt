@@ -1,0 +1,116 @@
+2026-12-14 16:09:07,134 INFO the shortcut win+shift+t is used by another app
+2026-12-14 16:09:07,303 INFO the shortcut ctrl+win+t is used by another app
+2026-12-14 16:09:07,461 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:09:09,226 INFO window opened in 0.64 s: made 0.48 (sidebar 0.02, Home 0.23, Converter 0.02, laid out 0.06), brought up to date 0.00, shown 0.15, drawn 0.00
+2026-12-14 16:09:23,784 INFO quick menu: 145 apps listed in 125 ms
+2026-12-14 16:10:45,361 INFO space map made: 130,518 files, 41,014 folders
+2026-12-14 16:10:59,037 INFO job 1: image:png on 20 item(s)
+2026-12-14 16:11:05,866 INFO job 2: image:webp on 20 item(s)
+2026-12-14 16:11:30,916 INFO job 3: image:small on 20 item(s)
+2026-12-14 16:11:32,521 INFO job 4: image:pdf on 20 item(s)
+2026-12-14 16:11:32,703 INFO 20 JPG photos put in a PDF as they are (0.2 s)
+2026-12-14 16:11:32,751 INFO job 5: image:jpg on 1 item(s)
+2026-12-14 16:11:33,863 INFO job 6: video:small on 1 item(s)
+2026-12-14 16:11:34,030 INFO graphics card h264 encoder: none
+2026-12-14 16:12:01,708 INFO job 7: video:mp3 on 1 item(s)
+2026-12-14 16:12:02,143 INFO job 8: video:gif on 1 item(s)
+2026-12-14 16:12:23,871 INFO job 9: video:mp4 on 1 item(s)
+2026-12-14 16:13:17,434 INFO job 10: video:mp4 on 1 item(s)
+2026-12-14 16:13:17,612 INFO job 11: audio:mp3 on 1 item(s)
+2026-12-14 16:13:19,065 INFO job 12: audio:mp3 on 1 item(s)
+2026-12-14 16:13:20,024 INFO job 13: pdf:png on 1 item(s)
+2026-12-14 16:13:23,301 INFO job 14: pdf:compress on 1 item(s)
+2026-12-14 16:13:26,266 INFO job 15: pack:zip on 1 item(s)
+2026-12-14 16:13:27,267 INFO job 16: pack:7z on 1 item(s)
+2026-12-14 16:13:32,302 INFO job 17: video:small on 1 item(s)
+2026-12-14 16:13:36,205 INFO archive window opened (20001 items)
+2026-12-14 16:13:36,925 INFO job 18: archive:open on 1 item(s)
+2026-12-14 16:13:37,034 INFO job 19: archive:extract on 1 item(s)
+2026-12-14 16:13:42,245 INFO archive window opened (1546 items)
+2026-12-14 16:14:18,130 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:18,137 INFO tools in use: pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:18,141 INFO archive files open with Rakiza Core
+2026-12-14 16:14:18,172 INFO image files open with Rakiza Core
+2026-12-14 16:14:18,187 INFO email files open with Rakiza Core
+2026-12-14 16:14:18,189 INFO pdf files open with Rakiza Core
+2026-12-14 16:14:18,330 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:18,331 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:18,529 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:18,530 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:18,761 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:18,762 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:18,941 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:18,941 INFO tools in use: converter, pdf, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:19,147 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:19,148 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:19,194 INFO archive files open with Rakiza Core
+2026-12-14 16:14:19,339 INFO running in the background: clipboard, capture, quick access, awake, colors
+2026-12-14 16:14:19,340 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, colors, clipboard, awake
+2026-12-14 16:14:19,557 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:19,557 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:19,598 INFO image files open with Rakiza Core
+2026-12-14 16:14:19,614 INFO email files open with Rakiza Core
+2026-12-14 16:14:19,725 INFO running in the background: clipboard, quick access, awake, colors, quick look
+2026-12-14 16:14:19,726 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, viewer, colors, clipboard, awake
+2026-12-14 16:14:19,879 INFO the shortcut win+shift+t is used by another app
+2026-12-14 16:14:19,880 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:19,880 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:20,033 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:20,034 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:20,253 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:20,253 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:20,429 INFO running in the background: capture, quick access, awake, colors, quick look
+2026-12-14 16:14:20,429 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, awake
+2026-12-14 16:14:20,654 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:20,654 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:20,834 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:20,835 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,006 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,007 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,177 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,177 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,347 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,347 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,520 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,521 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,700 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,700 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:21,867 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:21,867 INFO tools in use: converter, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:22,030 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:22,031 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:22,062 INFO pdf files open with Rakiza Core
+2026-12-14 16:14:22,190 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:22,190 INFO tools in use: converter, pdf, archive, organizer, unlock, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:22,360 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:22,360 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:22,523 INFO running in the background: clipboard, capture, quick access, awake, quick look
+2026-12-14 16:14:22,524 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, clipboard, awake
+2026-12-14 16:14:22,705 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:22,705 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:22,860 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:22,860 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:23,020 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:23,020 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:23,188 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:23,188 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:23,364 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:23,364 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:23,518 INFO running in the background: clipboard, capture, quick access, colors, quick look
+2026-12-14 16:14:23,518 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard
+2026-12-14 16:14:23,690 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:23,691 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:23,851 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:23,851 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:24,020 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:24,020 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:24,177 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:24,177 INFO tools in use: converter, pdf, archive, organizer, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:24,346 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:24,346 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:24,502 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:24,502 INFO tools in use: converter, pdf, archive, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:24,657 INFO running in the background: clipboard, capture, quick access, awake, colors, quick look
+2026-12-14 16:14:24,657 INFO tools in use: converter, pdf, archive, organizer, unlock, rename, hash, backup, space, uninstaller, startup, scan, network, cloud, capture, viewer, colors, clipboard, awake
+2026-12-14 16:14:26,345 INFO right-click menu updated
+2026-12-14 16:14:32,416 INFO tidied up memory
