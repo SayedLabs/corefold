@@ -88,11 +88,13 @@ def _untext(data: bytes) -> list[str]:
 
 # ----------------------------------------------------------------------------- reading folders (in a helper)
 
-def read_folders(paths: list[str], keys: dict[str, int]) -> bytes:
+def read_folders(paths: list[str], keys: dict[str, int], numbers=None) -> bytes:
     """Reads these folders (the same as a look's helper threads: space._read_dir), each one's own files sorted
     out as space._put_folder keeps them, and packs it all in one frame. keys: each extension's number, kept by
-    the helper from one batch to the next (the new ones are sent along)."""
+    the helper from one batch to the next (the new ones are sent along). numbers: each folder's number on the
+    map, put beside each of its files."""
     known = len(keys)
+    where = array("q")
     flags = bytearray(len(paths))         # 1: Windows said no
     counts = array("I")                   # each folder's files, folders, files only in the cloud
     linked = array("q")
@@ -122,9 +124,11 @@ def read_folders(paths: list[str], keys: dict[str, int]) -> bytes:
         newest.append(max(t) if t else 0.0)
         used.extend([r[3] for r in rows])
         ext.extend([keys.setdefault(space._ext_key(r[1]), len(keys)) for r in rows])
+        if rows and numbers is not None:
+            where.extend(array("q", [numbers[i]]) * len(rows))
     new_keys = list(keys)[known:]
     return _pack([bytes(flags), counts.tobytes(), linked.tobytes(), newest.tobytes(), own_bytes.tobytes(),
-                  sizes.tobytes(), times.tobytes(), used.tobytes(), ext.tobytes(), _text(dir_text),
+                  sizes.tobytes(), times.tobytes(), used.tobytes(), ext.tobytes(), where.tobytes(), _text(dir_text),
                   _text(file_text), _text(["#"] + new_keys)])  # (a first entry: [""] is a new key too)
 
 
@@ -158,9 +162,17 @@ def helper_main(argv: list[str]) -> int:
             return 1
         if not data:
             return 0
-        paths = _untext(data)
         try:
-            _send(out, read_folders(paths, keys))
+            numbers_b, text = _unpack(data)
+            numbers = array("q")
+            numbers.frombytes(numbers_b)
+            paths = _untext(text)
+            if len(paths) != len(numbers):
+                return 1
+        except ValueError:
+            return 1
+        try:
+            _send(out, read_folders(paths, keys, numbers))
         except OSError:  # (the window's copy is gone, or stopped the look)
             return 0
 
@@ -194,12 +206,12 @@ class _Helper:
             log.info("a Space helper couldn't start: reading in this copy instead", exc_info=True)
             self.proc = None
 
-    def read(self, paths: list[str], keys: dict[str, int]) -> list[bytes]:
+    def read(self, paths: list[str], numbers: array, keys: dict[str, int]) -> list[bytes]:
         """What's in these folders (read_folders' frame, unpacked). keys: the extension numbers the helper has
         given so far (reading here carries on from them)."""
         if self.proc is not None:
             try:
-                _send(self.proc.stdin, _text(paths))
+                _send(self.proc.stdin, _pack([numbers.tobytes(), _text(paths)]))
                 data = _recv(self.proc.stdout)
                 if data is None:
                     raise OSError("the helper stopped")
@@ -207,7 +219,7 @@ class _Helper:
             except (OSError, ValueError):
                 log.info("a Space helper stopped: reading in this copy instead", exc_info=True)
                 self.close(kill=True)
-        return _unpack(read_folders(paths, dict(keys)))
+        return _unpack(read_folders(paths, dict(keys), numbers))
 
     def close(self, kill: bool = False) -> None:
         proc, self.proc = self.proc, None
@@ -262,22 +274,24 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
     helpers_lock = threading.Lock()
 
     def take() -> list | None:
-        """Folders to read next: one to begin with, more once there are plenty waiting (so each helper gets its
-        share), None when the look is over."""
-        item = todo.get()
-        if item is None:
+        """Folders to read next (the queue holds lists of them): a few to begin with, more once there are plenty
+        waiting (so each helper gets its share), None when the look is over."""
+        batch = todo.get()
+        if batch is None:
             return None
-        batch = [item]
-        want = max(1, min(BATCH, todo.qsize() // n))
+        want = max(1, min(BATCH, left[0] // (2 * n)))
         while len(batch) < want:
             try:
-                nxt = todo.get_nowait()
+                more = todo.get_nowait()
             except queue.Empty:
                 break
-            if nxt is None:
+            if more is None:
                 todo.put(None)
                 break
-            batch.append(nxt)
+            batch = batch + more
+        if len(batch) > want:
+            todo.put(batch[want:])
+            batch = batch[:want]
         return batch
 
     def work(mine: space._Found):
@@ -293,7 +307,8 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
                     if stop.is_set() or (cancel is not None and cancel.is_set()):
                         continue
                     try:
-                        _put(batch, helper.read([p for _f, p, _a in batch], mine.keys), mine)
+                        _put(batch, helper.read([p for _f, p, _a in batch], array("q", [a for _f, _p, a in batch]),
+                                                mine.keys), mine)
                     except Exception:
                         log.warning("couldn't read %d folders", len(batch), exc_info=True)
                 finally:
@@ -305,29 +320,34 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
             helper.close(kill=stop.is_set() and not finished.is_set())
 
     def _put(batch, parts, mine: space._Found):
-        flags, counts_b, linked_b, newest_b, own_b, sizes_b, times_b, used_b, ext_b, dir_t, file_t, keys_t = parts
+        flags, counts_b, linked_b, newest_b, own_b, sizes_b, times_b, used_b, ext_b, where_b, dir_t, file_t, keys_t = \
+            parts
         counts, linked, newest, own_bytes = array("I"), array("q"), array("d"), array("q")
         counts.frombytes(counts_b)
         linked.frombytes(linked_b)
         newest.frombytes(newest_b)
         own_bytes.frombytes(own_b)
-        sizes, times, used, ext = array("q"), array("f"), array("d"), array("i")
+        sizes, times = array("q"), array("f")
         sizes.frombytes(sizes_b)
         times.frombytes(times_b)
-        used.frombytes(used_b)
-        ext.frombytes(ext_b)
         dirs_of = _untext(dir_t)
         files_of = _untext(file_t)
         new_keys = _untext(keys_t)[1:]
-        if len(dirs_of) != len(batch) or len(files_of) != len(batch) or len(counts) != 3 * len(batch):
+        if len(dirs_of) != len(batch) or len(files_of) != len(batch) or len(counts) != 3 * len(batch) or \
+                len(where_b) != 8 * len(sizes) or len(used_b) != 8 * len(sizes) or len(ext_b) != 4 * len(sizes):
             raise ValueError("a helper's answer doesn't match")
         for k in new_keys:  # (the helper's extension numbers, in the order it gave them: see _wrap_up)
             mine.keys.setdefault(k, len(mine.keys))
         at_s = 0
         queued = []
+        sep = os.sep
         with mine.lock:
             if mine.closed:
                 return
+            mine.sizes.frombytes(sizes_b)
+            mine.used.frombytes(used_b)
+            mine.ext.frombytes(ext_b)
+            mine.where.frombytes(where_b)
             for i, (folder, path, index) in enumerate(batch):
                 files, ndirs, cloud = counts[3 * i], counts[3 * i + 1], counts[3 * i + 2]
                 if flags[i]:
@@ -344,29 +364,26 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
                     folder.size = own_bytes[i]
                     if newest[i] > folder.newest:
                         folder.newest = newest[i]
-                    mine.sizes.extend(folder.sizes)
-                    mine.used.extend(used[at_s:end])
-                    mine.ext.extend(ext[at_s:end])
-                    mine.where.extend(array("q", [index]) * files)
                     mine.files += files
                     mine.bytes += own_bytes[i]
                     at_s = end
                     last["path"] = path
                 if ndirs:
+                    inside = path if path.endswith(("\\", "/")) else path + sep
+                    kids = folder.children
                     for name in dirs_of[i].split("\n"):
                         child = space.Folder(name, folder)
-                        folder.children.append(child)
+                        kids.append(child)
                         number = next(numbers)
                         mine.folders.append((number, child))
-                        queued.append((child, os.path.join(path, name), number))
+                        queued.append((child, inside + name, number))
         if queued:
             with count_lock:
                 left[0] += len(queued)
-            for q in queued:
-                todo.put(q)
+            todo.put(queued)
 
     threads = [threading.Thread(target=work, args=(f,), name="corefold-scan", daemon=True) for f in found]
-    todo.put((top, str(top.path), 0))
+    todo.put([(top, str(top.path), 0)])
     for t in threads:
         t.start()
     try:

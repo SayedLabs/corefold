@@ -176,7 +176,8 @@ class Scan:
     watch: "Watch | None" = None                  # Windows telling what changes in it (while the map is kept)
     made: float = 0.0           # when the look was (time.time())
     saved: float = 0.0          # when it was kept on the disk (a map read back from there: see load_map)
-    journal: tuple | None = None  # the drive's change journal when the look began (see journal_state)
+    stale: bool = False         # the map from last time (load_map), until the drive is looked through again
+    to_keep: tuple | None = None  # (what freeze() took of it, until it's written to the disk)
 
 
 def _skip_dir(entry: os.DirEntry) -> bool:
@@ -1289,7 +1290,6 @@ def freeze(result: Scan) -> tuple:
     meta = {"root": str(result.root.path), "files": result.files, "folders": result.folders,
             "denied": result.denied, "cloud": result.cloud, "linked": result.linked, "fast": result.fast,
             "seconds": result.seconds, "since": result.since, "made": result.made or time.time(),
-            "journal": list(result.journal) if result.journal else None,
             "biggest": _pairs(result.biggest), "old": _pairs(result.old), "grew": _pairs(result.grew),
             "kinds": dict(result.kinds), "types": {k: list(v) for k, v in list(result.types.items())},
             "biggest_kind": {k: _pairs(v) for k, v in list(result.biggest_kind.items())},
@@ -1391,8 +1391,6 @@ def load_map(file: Path) -> Scan | None:
         result.since = float(meta.get("since", 0))
         result.made = float(meta.get("made", 0))
         result.saved = float(meta.get("saved", 0))
-        j = meta.get("journal")
-        result.journal = tuple(int(x) for x in j) if isinstance(j, list) and len(j) == 3 else None
         return result
     except (OSError, ValueError, KeyError, TypeError, IndexError, zlib.error, UnicodeDecodeError, MemoryError):
         log.info("couldn't read the map kept from last time (%s)", file.name, exc_info=True)
