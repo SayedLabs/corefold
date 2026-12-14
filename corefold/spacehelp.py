@@ -348,7 +348,7 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
             mine.used.frombytes(used_b)
             mine.ext.frombytes(ext_b)
             mine.where.frombytes(where_b)
-            for i, (folder, path, index) in enumerate(batch):
+            for i, (folder, path, _index) in enumerate(batch):
                 files, ndirs, cloud = counts[3 * i], counts[3 * i + 1], counts[3 * i + 2]
                 if flags[i]:
                     folder.denied = True

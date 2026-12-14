@@ -3723,4 +3723,8 @@ STRINGS: dict[str, str] = {
     "Every setting on this page goes back to how Rakiza Core comes.": "Tous les réglages de cette page reviennent à ceux d'origine de Rakiza Core.",
     "Reset": "Réinitialiser",
     "For JPG and WebP. Higher means better quality, but a bigger file.": "Pour JPG et WebP. Plus haut veut dire meilleure qualité, mais un fichier plus lourd.",
+    "Open drives at once with the map from last time": "Ouvrir les disques tout de suite avec la carte de la dernière fois",
+    "Rakiza Core keeps each map on this PC (only the names and sizes of files, in your own user folder). Opening the drive again shows it at once, and it's brought up to date while you look.": "Rakiza Core garde chaque carte sur ce PC (seulement les noms et tailles des fichiers, dans votre dossier utilisateur). Rouvrir le disque l'affiche tout de suite, et elle se met à jour pendant que vous regardez.",
+    "The map from last time, brought up to date while you look.": "La carte de la dernière fois, mise à jour pendant que vous regardez.",
+    "This is the map from last time ({when}). Rakiza Core is looking through the drive again and the map follows when it's done: you can use it meanwhile.": "Voici la carte de la dernière fois ({when}). Rakiza Core parcourt à nouveau le disque et la carte suit quand c'est fini : vous pouvez l'utiliser en attendant.",
 }

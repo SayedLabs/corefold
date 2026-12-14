@@ -84,6 +84,8 @@ nowhere else:
 - your Cloud accounts' keys, locked as described above;
 - the speed tests you ran in Network (speeds and the city of the test server, never your address), and
   which programs it has seen using the internet before, to point out new ones;
+- the maps Space made of your drives (the names, sizes and dates of files, so a drive opens at once next time),
+  unless you turn that off in Space, which also deletes them;
 - a small log of what the app did, to help find problems, which never leaves your PC unless you send it;
 - the backups made when you uninstall apps with Rakiza Core.
 

@@ -1437,7 +1437,13 @@ class SpacePage(QWidget):
         self.drives = space.drives()
         for d in self.drives:
             kept = self.kept.get(_key(Path(d.path)))
-            card = DriveCard(self.c.theme, d, seen=kept[2] if kept else None)
+            seen = kept[2] if kept else None
+            if seen is None and self.c.settings.space_keep_maps:  # (its map is on the disk: it opens at once too)
+                try:
+                    seen = space.map_file(Path(d.path)).stat().st_mtime
+                except OSError:
+                    pass
+            card = DriveCard(self.c.theme, d, seen=seen)
             card.setObjectName("driveCard")
             card.clicked.connect(lambda _=False, p=d.path: self.start_scan(Path(p)))
             cards.append(card)

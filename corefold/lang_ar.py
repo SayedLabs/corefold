@@ -3796,4 +3796,8 @@ STRINGS: dict[str, str] = {
     "Every setting on this page goes back to how Rakiza Core comes.": "تعود كل إعدادات هذه الصفحة إلى ما كانت عليه عند تثبيت ركيزة كور.",
     "Reset": "إعادة الضبط",
     "For JPG and WebP. Higher means better quality, but a bigger file.": "لصيغتي JPG و WebP. كلما زادت، تحسّنت الجودة وكبر حجم الملف.",
+    "Open drives at once with the map from last time": "افتح الأقراص فورًا بخريطة آخر مرة",
+    "Rakiza Core keeps each map on this PC (only the names and sizes of files, in your own user folder). Opening the drive again shows it at once, and it's brought up to date while you look.": "يحتفظ ركيزة كور بكل خريطة على هذا الجهاز (أسماء الملفات وأحجامها فقط، في مجلد المستخدم الخاص بك). عند فتح القرص مرة أخرى تظهر فورًا، ثم تُحدَّث بينما تتصفحها.",
+    "The map from last time, brought up to date while you look.": "خريطة آخر مرة، تُحدَّث بينما تتصفحها.",
+    "This is the map from last time ({when}). Rakiza Core is looking through the drive again and the map follows when it's done: you can use it meanwhile.": "هذه خريطة آخر مرة ({when}). يفحص ركيزة كور القرص من جديد وتتحدّث الخريطة عند الانتهاء، ويمكنك استخدامها في الأثناء.",
 }
