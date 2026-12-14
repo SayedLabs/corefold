@@ -19,6 +19,11 @@ if any(a in ("--cleanup", "--restore", "--restore-point", "--space-clean", "--de
     from corefold.uninstall import helper_main  # noqa: E402
     sys.exit(helper_main(sys.argv[1:]))
 
+# Space's helpers: a look shared between a few small copies, each reading folders on a processor of its own.
+if "--space-helper" in sys.argv[1:]:
+    from corefold.spacehelp import helper_main as space_helper_main  # noqa: E402
+    sys.exit(space_helper_main(sys.argv[1:]))
+
 # The background remover's helper process (runs the AI model, then quits so its memory is freed).
 if "--bg-worker" in sys.argv[1:]:
     from corefold.bgworker import main as bg_main  # noqa: E402

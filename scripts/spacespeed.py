@@ -84,7 +84,16 @@ for i in range(RUNS):
     else:
         del res
     gc.collect()
-    for workers in (8, 32):
+    try:
+        from corefold import spacehelp
+        for n in (spacehelp.helpers_for(), 16):
+            r, run[f"helpers_{n}_s"] = timed(f"look with {n} helper processes", spacehelp.scan, ROOT, None, None, n)
+            print(f"    {r.files:,} files, {r.folders:,} folders", flush=True)
+            del r
+            gc.collect()
+    except ImportError:
+        pass
+    for workers in (8,):
         r, run[f"workers_{workers}_s"] = timed(f"ordinary look ({workers} helpers)", space.scan, ROOT, None, None,
                                                workers)
         del r

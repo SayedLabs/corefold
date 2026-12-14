@@ -1213,13 +1213,13 @@ def _pairs(rows) -> list:
     return [list(r) for r in rows]
 
 
-def save_map(result: Scan, file: Path | None = None, frozen: list | None = None) -> bool:
-    """Keeps the map on the disk (compact, about a tenth of the room it takes in memory), so the next visit
-    shows it at once (load_map). Nothing else may change the map while it's written, unless frozen holds
-    what freeze() took of it. Whether it was kept."""
+def save_map(result: Scan | None, file: Path | None = None, frozen: tuple | None = None) -> bool:
+    """Keeps the map on the disk (compact, a small part of the room it takes in memory), so the next visit
+    shows it at once (load_map). Either nothing else changes the map while it's written, or frozen holds
+    what freeze() took of it (then result isn't needed). Whether it was kept."""
     import zlib
-    file = file or map_file(result.root.path)
-    rows = frozen if frozen is not None else freeze(result)
+    rows, meta = frozen if frozen is not None else freeze(result)
+    file = file or map_file(Path(meta["root"]))
     n = len(rows)
     parents = array("i", bytes(4 * n))
     sizes_f, files_f, folders_f = array("q", bytes(8 * n)), array("q", bytes(8 * n)), array("q", bytes(8 * n))
@@ -1228,10 +1228,10 @@ def save_map(result: Scan, file: Path | None = None, frozen: list | None = None)
     own_n = array("i", bytes(4 * n))
     all_sizes, all_times = array("q"), array("f")
     names, file_names = [], []
-    index = {}
-    for i, (f, kids, fnames, fsizes, ftimes, size, files, folders, new, denied) in enumerate(rows):
+    index: dict[int, int] = {}
+    for i, (f, parent, fnames, fsizes, ftimes, size, files, folders, new, denied) in enumerate(rows):
         index[id(f)] = i
-        parents[i] = index.get(id(f.parent), -1) if i else -1
+        parents[i] = index.get(id(parent), -1) if i else -1
         names.append(f.name)
         sizes_f[i], files_f[i], folders_f[i], newest[i] = size, files, folders, new
         own_n[i] = len(fsizes)
@@ -1245,23 +1245,18 @@ def save_map(result: Scan, file: Path | None = None, frozen: list | None = None)
             file_names.append("")
         if denied:
             flags[i] |= 1
-    meta = {"root": str(result.root.path), "saved": time.time(), "folders_n": n,
-            "files": result.files, "folders": result.folders, "denied": result.denied, "cloud": result.cloud,
-            "linked": result.linked, "fast": result.fast, "seconds": result.seconds, "since": result.since,
-            "made": result.made or time.time(), "journal": result.journal,
-            "biggest": _pairs(result.biggest), "old": _pairs(result.old), "grew": _pairs(result.grew),
-            "kinds": result.kinds, "types": {k: list(v) for k, v in result.types.items()},
-            "biggest_kind": {k: _pairs(v) for k, v in result.biggest_kind.items()},
-            "biggest_type": {k: _pairs(v) for k, v in result.biggest_type.items()}}
+    if min(parents[1:], default=0) < 0:  # (a folder whose folder wasn't kept: the map changed as it was taken)
+        return False
+    meta = dict(meta, saved=time.time(), folders_n=n)
     parts = [parents.tobytes(), sizes_f.tobytes(), files_f.tobytes(), folders_f.tobytes(), newest.tobytes(),
              bytes(flags), own_n.tobytes(), all_sizes.tobytes(), all_times.tobytes(),
              "\0".join(names).encode("utf-8", "surrogatepass"),
              "\0".join(file_names).encode("utf-8", "surrogatepass")]
     meta["parts"] = [len(p) for p in parts]
     head = json.dumps(meta).encode("utf-8")
+    tmp = file.with_name(file.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
     try:
         file.parent.mkdir(parents=True, exist_ok=True)
-        tmp = file.with_name(file.name + f".{os.getpid()}.tmp")
         with open(tmp, "wb") as out:
             out.write(MAP_MAGIC + len(head).to_bytes(4, "little") + head)
             z = zlib.compressobj(1)
@@ -1273,24 +1268,33 @@ def save_map(result: Scan, file: Path | None = None, frozen: list | None = None)
         log.warning("couldn't keep the map for next time", exc_info=True)
         try:
             tmp.unlink(missing_ok=True)
-        except (OSError, UnboundLocalError):
+        except OSError:
             pass
         return False
     _tidy_maps(file.parent)
     return True
 
 
-def freeze(result: Scan) -> list:
-    """What save_map needs of every folder, taken at once (the window's thread can carry on changing the map
-    while it's written: a folder's own files are replaced, never changed in place). Parents come first."""
-    out = []
+def freeze(result: Scan) -> tuple:
+    """What save_map needs of the map, taken at once on the thread that changes it (the window's): it can carry
+    on changing the map while it's written, as a folder's own files are replaced, never changed in place.
+    Folders come after the folder they're in."""
+    rows = []
     todo = [result.root]
     while todo:
         f = todo.pop()
         kids = list(f.children)
-        out.append((f, kids, f.names, f.sizes, f.times, f.size, f.files, f.folders, f.newest, f.denied))
+        rows.append((f, f.parent, f.names, f.sizes, f.times, f.size, f.files, f.folders, f.newest, f.denied))
         todo.extend(reversed(kids))
-    return out
+    meta = {"root": str(result.root.path), "files": result.files, "folders": result.folders,
+            "denied": result.denied, "cloud": result.cloud, "linked": result.linked, "fast": result.fast,
+            "seconds": result.seconds, "since": result.since, "made": result.made or time.time(),
+            "journal": list(result.journal) if result.journal else None,
+            "biggest": _pairs(result.biggest), "old": _pairs(result.old), "grew": _pairs(result.grew),
+            "kinds": dict(result.kinds), "types": {k: list(v) for k, v in list(result.types.items())},
+            "biggest_kind": {k: _pairs(v) for k, v in list(result.biggest_kind.items())},
+            "biggest_type": {k: _pairs(v) for k, v in list(result.biggest_type.items())}}
+    return rows, meta
 
 
 def _tidy_maps(folder: Path) -> None:
