@@ -138,6 +138,27 @@ def page_rests(name: str) -> str | None:
 
 # ----------------------------------------------------------------------------- small building blocks
 
+class _PathLabel(QLabel):
+    """A folder's path on one line, shortened in the middle to the room it has (the whole of it when pointed at)."""
+
+    def __init__(self):
+        super().__init__()
+        self.full = ""
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # (shortened, never wider)
+
+    def set_full(self, text: str):
+        self.full = text
+        self.setToolTip(text)
+        self._fit()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit()
+
+    def _fit(self):
+        self.setText(self.fontMetrics().elidedText(self.full, Qt.ElideMiddle, max(40, self.contentsRect().width() - 4)))
+
+
 def label(text: str = "", name: str | None = None, wrap: bool = False) -> QLabel:
     lab = QLabel(text)
     if name:
@@ -3684,10 +3705,10 @@ class MainWindow(QWidget):
         bl.addWidget(label(tr("Screenshots are saved in")))
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.cap_folder_label = label("", "muted")
+        self.cap_folder_label = _PathLabel()
+        self.cap_folder_label.setObjectName("muted")
         self.cap_folder_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.cap_folder_label.setMinimumWidth(60)
-        self.cap_folder_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # (shortened, never wider)
         row.addWidget(self.cap_folder_label, 1)
         row.addWidget(button(tr("Open"), on_click=self._open_capture_folder))
         row.addWidget(button(tr("Change…"), on_click=self._pick_cap_folder))
@@ -3706,9 +3727,7 @@ class MainWindow(QWidget):
         from .capture import screenshots_folder
         if not _alive(getattr(self, "cap_folder_label", None)):
             return
-        folder = str(screenshots_folder())
-        self.cap_folder_label.setText(short_name(folder, 50))
-        self.cap_folder_label.setToolTip(folder)
+        self.cap_folder_label.set_full(str(screenshots_folder()))
         self.cap_folder_reset.setVisible(bool(self.c.settings.cap_folder))
 
     def _pick_cap_folder(self):
