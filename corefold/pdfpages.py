@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QLabel, QListView,
 
 from . import icons
 from .dialogs import Base, describe
-from .i18n import tr
+from .i18n import is_rtl, tr
 
 log = logging.getLogger(__name__)
 
@@ -96,8 +96,9 @@ class PagesDialog(Base):
                         (self.delete, "delete")):
             b.setIcon(icons.icon(name, ink, faint))
             b.setIconSize(icons.SMALL)
-        self.up = QPushButton("◄  " + tr("Move back"))
-        self.down = QPushButton(tr("Move forward") + "  ►")
+        back, ahead = ("►", "◄") if is_rtl() else ("◄", "►")  # (pages run right to left in Arabic)
+        self.up = QPushButton(back + "  " + tr("Move back"))
+        self.down = QPushButton(tr("Move forward") + "  " + ahead)
         self.left.clicked.connect(lambda: self.turn(-90))
         self.right.clicked.connect(lambda: self.turn(90))
         self.delete.clicked.connect(self.remove)

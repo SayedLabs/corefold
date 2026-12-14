@@ -359,7 +359,7 @@ class StartupPage(QWidget):
         self.empty = _label("", "muted", wrap=True)
         self.empty.setAlignment(Qt.AlignCenter)
         self.empty.setMinimumHeight(80)
-        lay.addWidget(self.empty)
+        lay.addWidget(self.empty, 1)  # (with nothing listed it takes the room, so the lines above stay together)
         foot = QHBoxLayout()
         self.count = _label("", "muted", wrap=True)
         foot.addWidget(self.count, 1)

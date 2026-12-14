@@ -273,7 +273,9 @@ def paint_wheel(p: QPainter, c: QPointF, R: float, items: list[Item], hover: int
                 if neon:
                     if not usable:
                         line = QColor(t.muted)
-                    p.setBrush(alpha(line, 120 if filled else 46 if hovered else 10))
+                    # (a grey accent like Ink: a lighter wash when chosen, so its words stay easy to read)
+                    strong = 60 if line.hsvSaturation() < 40 else 120
+                    p.setBrush(alpha(line, strong if filled else 46 if hovered else 10))
                     p.setPen(Qt.NoPen)
                     p.drawPath(path)
                     p.setBrush(Qt.NoBrush)
@@ -284,7 +286,8 @@ def paint_wheel(p: QPainter, c: QPointF, R: float, items: list[Item], hover: int
                         p.drawPath(path)
                 else:
                     if petals:
-                        fill = QColor(t.panel)
+                        # (in dark, a step lighter than the cards, so each petal shows on the wheel's dark base)
+                        fill = QColor(t.tokens.line_strong if (t.dark and t.tokens) else t.panel)
                         fill.setAlpha(max(t.wheel_bg.alpha(), 230))
                         if hovered and not filled:
                             fill = fill.lighter(118) if t.dark else fill.darker(105)

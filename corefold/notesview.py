@@ -105,7 +105,8 @@ class VersionHistory(QWidget):
         self._made = True
         lay = self.layout()
         # (one style for every row, set once: a style of its own on each row made the page slow to open)
-        self.setStyleSheet('QPushButton[historyRow="true"] { text-align: %s; }' % ("right" if i18n.is_rtl() else "left"))
+        # (Qt turns "left" around by itself in a right-to-left window: the row starts on the right in Arabic)
+        self.setStyleSheet('QPushButton[historyRow="true"] { text-align: left; }')
         heads = releasenotes.heads()  # (each version's changes are read when it's opened)
         first = next((i for i, h in enumerate(heads) if h.version == self.current), 0) + 1
         self._rest = heads[max(FIRST_SHOWN, first):]  # (older versions: shown when asked, the page opens quicker)

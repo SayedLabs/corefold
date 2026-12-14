@@ -16,7 +16,8 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QDateTime, QEvent, QLocale, QPoint, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QFileDialog, QFrame, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QFileDialog, QFrame, QGridLayout,
+                               QHBoxLayout,
                                QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QProgressBar,
                                QPushButton, QScrollArea, QSizePolicy, QStyle, QStyledItemDelegate, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -31,7 +32,20 @@ if TYPE_CHECKING:
     from .window import MainWindow
 
 # the logo's teal: Files' main buttons and what's selected (the rest of Rakiza Core keeps its accent)
-BRAND = {True: ("#3fb6a2", "#0b1f1b"), False: ("#0f7a6c", "#ffffff")}
+IMAGE_KIND = {True: "#3fb6a2", False: "#0f7a6c"}  # (pictures in the list keep their own colour)
+
+
+def _brand(t) -> tuple[str, str]:
+    """Files' main colour and the colour of words on it: Rakiza Core's own main button colour (Ink unless
+    another accent was picked), so Files looks like the rest of the app."""
+    p = t.tokens
+    return p.primary.name(), p.on_primary.name()
+
+
+def _gold(t) -> str:
+    """The logo's gold: what's picked, the drop place under the mouse, links."""
+    g = t.tokens.gold
+    return g.name() if g is not None else _brand(t)[0]
 PANEL_WIDTH = 372
 NARROW = 980          # (px) narrower than this, the side panel folds away until it's wanted
 OPS_SHOWN = 5         # operations shown in Activity at first (More shows the rest)
@@ -93,9 +107,9 @@ def _icon_button(icon: str, color, words: str, on_click=None, size: int = 30) ->
 
 
 def _soft(t, amount: float = 0.16) -> str:
-    """The card colour with a little of the logo's teal in it (what's selected)."""
+    """The card colour with a little of the logo's gold in it (what's picked)."""
     p = t.tokens
-    tc, soft = QColor(BRAND[t.dark][0]), QColor(p.surface)
+    tc, soft = QColor(_gold(t)), QColor(p.surface)
     return QColor(round(soft.red() * (1 - amount) + tc.red() * amount),
                   round(soft.green() * (1 - amount) + tc.green() * amount),
                   round(soft.blue() * (1 - amount) + tc.blue() * amount)).name()
@@ -105,7 +119,8 @@ def css(t) -> str:
     """Files' own look on top of Rakiza Core's: its main buttons and selection in the logo's teal, quiet cards
     close to the page with a thin edge, and one height for its buttons."""
     p = t.tokens
-    teal, on_teal = BRAND[t.dark]
+    teal, on_teal = _brand(t)
+    gold = _gold(t)
     soft = _soft(t)
     row_soft = _soft(t, 0.14 if t.dark else 0.08)
     hover = QColor(teal).lighter(110 if t.dark else 92).name()
@@ -122,15 +137,15 @@ QPushButton#bigAction {{ border-radius: 10px; padding: 0 16px; font-weight: 700;
 QPushButton#allTools {{ border-radius: 10px; padding: 0 14px; min-height: 38px; max-height: 38px; font-weight: 600; }}
 QLineEdit#toolSearch {{ border-radius: 10px; padding: 0 10px; min-height: 38px; max-height: 38px;
         background: {p.surface.name()}; border: 1px solid {p.line_strong.name()}; }}
-QLineEdit#toolSearch:focus {{ border-color: {teal}; }}
+QLineEdit#toolSearch:focus {{ border-color: {gold}; }}
 QComboBox#saveTo, QLineEdit#outputName {{ min-height: 30px; border-radius: 8px; }}
 QLabel#fieldLabel {{ font-weight: 600; }}
 QLabel#sectionLabel {{ color: {p.muted.name()}; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; }}
-QLabel#countPill {{ background: {soft}; color: {teal}; border-radius: 9px; padding: 1px 8px; font-size: 11px;
+QLabel#countPill {{ background: {soft}; color: {p.text.name()}; border-radius: 9px; padding: 1px 8px; font-size: 11px;
         font-weight: 700; }}
-QLabel#stepNumber {{ background: {soft}; color: {teal}; border-radius: 12px; font-weight: 700; }}
+QLabel#stepNumber {{ background: {soft}; color: {p.text.name()}; border-radius: 12px; font-weight: 700; }}
 QLabel#panelTitle {{ font-size: 16px; font-weight: 700; }}
-QWidget#filesWorkspace QPushButton#link {{ background: transparent; border: none; padding: 2px 4px; color: {teal};
+QWidget#filesWorkspace QPushButton#link {{ background: transparent; border: none; padding: 2px 4px; color: {gold};
         font-weight: 600; text-align: {lead}; }}
 QWidget#filesWorkspace QPushButton#link:hover {{ text-decoration: underline; }}
 QFrame#filesCard {{ background: {p.surface.name()}; border: 1px solid {p.border.name()}; border-radius: 14px; }}
@@ -138,10 +153,11 @@ QLabel#libTitle {{ font-size: 16px; font-weight: 700; }}
 QFrame#vline {{ background: {p.line_strong.name()}; }}
 QFrame#libTile {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 12px; }}
 QFrame#libTile:hover {{ background: {p.hover.name()}; border-color: {p.line_strong.name()}; }}
-QFrame#libTile:focus {{ border-color: {teal}; }}
-QFrame#libTile[picked="true"] {{ border-color: {teal}; background: {soft}; }}
+QFrame#libTile:focus {{ border-color: {gold}; }}
+QFrame#libTile[picked="true"] {{ border-color: {gold}; background: {soft}; }}
 QFrame#comingTile {{ background: transparent; border: 1px dashed {p.line_strong.name()}; border-radius: 12px; }}
-QLabel#tileName {{ font-weight: 600; font-size: 12px; }}
+QLabel#tileName {{ font-weight: 600; font-size: 13px; }}
+QLabel#tileLine {{ color: {p.muted.name()}; font-size: 11px; }}
 QLabel#statusPill {{ background: {p.raised.name()}; border: 1px solid {p.line_strong.name()}; border-radius: 8px;
         padding: 0 6px; color: {p.muted.name()}; font-weight: 600; font-size: 11px; }}
 QLabel#fitNote {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-{lead}: 3px solid {p.warning.name()};
@@ -149,7 +165,7 @@ QLabel#fitNote {{ background: {p.canvas.name()}; border: 1px solid {p.border.nam
 QLabel#fitStop {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-{lead}: 3px solid {p.danger.name()};
         border-radius: 8px; padding: 7px 10px; }}
 QPushButton#slot {{ padding: 5px 12px; border-radius: 8px; }}
-QPushButton#slot:checked {{ background: {soft}; border-color: {teal}; }}
+QPushButton#slot:checked {{ background: {soft}; border-color: {gold}; }}
 QPushButton#chip {{ background: transparent; border: 1px solid {p.line_strong.name()}; border-radius: 13px;
         padding: 3px 14px; min-height: 20px; color: {p.text.name()}; font-weight: 600; }}
 QPushButton#chip:hover {{ background: {p.hover.name()}; }}
@@ -157,7 +173,7 @@ QPushButton#chip:checked {{ background: {teal}; border-color: {teal}; color: {on
 QPushButton#toolChip {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 10px;
         padding: 6px 12px; }}
 QPushButton#toolChip:hover {{ background: {p.hover.name()}; border-color: {p.line_strong.name()}; }}
-QPushButton#toolChip:checked {{ background: {soft}; border: 2px solid {teal}; padding: 5px 11px; }}
+QPushButton#toolChip:checked {{ background: {soft}; border: 2px solid {gold}; padding: 5px 11px; }}
 QTreeWidget#fileTable {{ background: transparent; border: none; }}
 QTreeWidget#fileTable::item {{ padding: 4px 2px; border-bottom: 1px solid {p.border.name()}; }}
 QTreeWidget#fileTable::item:selected {{ background: {row_soft}; color: {p.text.name()}; }}
@@ -214,7 +230,7 @@ class ElidedLabel(QLabel):
 
 def _tile(icon_name: str, size: int, t, off: bool = False) -> QLabel:
     tile = QLabel()
-    color = QColor(t.tokens.faint if off else BRAND[t.dark][0])
+    color = QColor(t.tokens.faint if off else _gold(t))
     tile.setPixmap(icons.soft_tile(icon_name, size, color, tile.devicePixelRatioF() or 1.0))
     tile.setFixedSize(size, size)
     tile.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -277,7 +293,7 @@ def _paint_check(p: QPainter, rect: QRect, state: Qt.CheckState, t):
     p.save()
     p.setRenderHint(QPainter.Antialiasing)
     box = QRectF(rect.center().x() - 8, rect.center().y() - 8, 16, 16)
-    teal = QColor(BRAND[t.dark][0])
+    teal = QColor(_brand(t)[0])
     if state == Qt.Unchecked:
         p.setPen(QPen(t.tokens.muted, 1.5))
         p.setBrush(Qt.NoBrush)
@@ -286,7 +302,7 @@ def _paint_check(p: QPainter, rect: QRect, state: Qt.CheckState, t):
         p.setPen(Qt.NoPen)
         p.setBrush(teal)
         p.drawRoundedRect(box, 4, 4)
-        pen = QPen(QColor(BRAND[t.dark][1]), 2)
+        pen = QPen(QColor(_brand(t)[1]), 2)
         pen.setCapStyle(Qt.RoundCap)
         pen.setJoinStyle(Qt.RoundJoin)
         p.setPen(pen)
@@ -305,8 +321,9 @@ def _paint_check(p: QPainter, rect: QRect, state: Qt.CheckState, t):
 # ----------------------------------------------------------------------------- the tool library's tiles
 
 class LibTile(QFrame):
-    """A tool in the library: a small square with its icon and name, all the same size, and a star when it's
-    pinned (pinned tools come first beside a selection). Click it (or Enter) to pick it."""
+    """A tool in the library: a card with its icon, its name and a line about it (all the cards of a row the same
+    width), and a star when it's pinned (pinned tools come first beside a selection). Click it (or Enter) to
+    pick it."""
     chosen = Signal(str)
     pin_toggled = Signal(str, bool)
 
@@ -321,21 +338,35 @@ class LibTile(QFrame):
         self.setAccessibleName(name)
         self.setAccessibleDescription(tip)
         self.setToolTip(tip or name)
-        self.setFixedSize(118, 98)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(6, 12, 6, 8)
-        lay.setSpacing(7)
-        ic = QLabel()
-        ic.setPixmap(icons.soft_tile(icon, 38, QColor(BRAND[t.dark][0]), self.devicePixelRatioF() or 1.0))
-        ic.setAlignment(Qt.AlignCenter)
-        ic.setAttribute(Qt.WA_TransparentForMouseEvents)
-        lay.addWidget(ic)
-        words = QLabel(name)
-        words.setObjectName("tileName")
-        words.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
-        words.setWordWrap(True)
-        words.setAttribute(Qt.WA_TransparentForMouseEvents)
-        lay.addWidget(words, 1)
+        self.setFixedHeight(66)
+        self.setMinimumWidth(150)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(12, 10, 30 if not is_rtl() else 12, 10)
+        if is_rtl():
+            lay.setContentsMargins(30, 10, 12, 10)
+        lay.setSpacing(12)
+        self.ic = QLabel()
+        self.ic.setFixedSize(38, 38)
+        self.ic.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.icon_name = icon
+        lay.addWidget(self.ic, 0, Qt.AlignVCenter)
+        words = QVBoxLayout()
+        words.setSpacing(1)
+        words.addStretch()
+        name_label = ElidedLabel(name, "tileName")
+        name_label.setAttribute(Qt.WA_TransparentForMouseEvents)
+        words.addWidget(name_label)
+        self.line = ElidedLabel(tip.split("\n")[0], "tileLine")
+        self.line.setAttribute(Qt.WA_TransparentForMouseEvents)
+        words.addWidget(self.line)
+        if not tip:
+            self.line.hide()
+        words.addStretch()
+        if is_rtl():  # (a Latin name like "PDF" keeps to the right too, in line with the Arabic ones)
+            for w in (name_label, self.line):
+                w.setAlignment(Qt.AlignRight | Qt.AlignAbsolute | Qt.AlignVCenter)
+        lay.addLayout(words, 1)
+        self._icon_look()
         self.star = None
         if pinned is not None:
             self.star = QPushButton(self)
@@ -350,9 +381,23 @@ class LibTile(QFrame):
             self.star.toggled.connect(lambda on: (self._star_look(), self.pin_toggled.emit(key, on)))
             self._place_star()
 
+    def _icon_look(self):
+        """The icon in the words' colour on a soft square; in gold when the tool is the one picked."""
+        picked = bool(self.property("picked"))
+        color = QColor(_gold(self.t)) if picked else QColor(self.t.tokens.text)
+        self.ic.setPixmap(icons.soft_tile(self.icon_name, 38, color, self.devicePixelRatioF() or 1.0))
+
+    def set_line(self, text: str):
+        self.line.setFullText(text.split("\n")[0])
+        self._fit_line()
+
+    def _fit_line(self):
+        """The line about the tool shows when the card has room for a few words of it (always in its tip)."""
+        self.line.setVisible(bool(self.line.full) and self.width() >= 220)
+
     def _star_look(self):
         on = self.star.isChecked()
-        self.star.setIcon(icons.icon("star_filled" if on else "star", "#f4b740" if on else self.t.tokens.faint))
+        self.star.setIcon(icons.icon("star_filled" if on else "star", _gold(self.t) if on else self.t.tokens.faint))
         words = tr("Unpin") if on else tr("Pin")
         self.star.setToolTip(words)
         self.star.setAccessibleName(f"{words}: {self.accessibleName()}")
@@ -360,8 +405,8 @@ class LibTile(QFrame):
 
     def _place_star(self):
         if self.star is not None:
-            x = 4 if is_rtl() else self.width() - 26
-            self.star.move(x, 4)
+            x = 6 if is_rtl() else self.width() - 28
+            self.star.move(x, (self.height() - 22) // 2)
 
     def enterEvent(self, e):
         if self.star is not None:
@@ -376,6 +421,7 @@ class LibTile(QFrame):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._place_star()
+        self._fit_line()
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and self.rect().contains(e.position().toPoint()):
@@ -618,7 +664,7 @@ class DropArea(QFrame):
         self.big = big
         t = self.ws.t
         dpr = self.devicePixelRatioF() or 1.0
-        self.icon.setPixmap(icons.soft_tile("arrow_download", 60, QColor(BRAND[t.dark][0]), dpr))
+        self.icon.setPixmap(icons.soft_tile("arrow_download", 48, QColor(_gold(t)), dpr))
         self.icon.setVisible(big)
         self.small_icon.setVisible(not big)
         self.words.setText(tr("Drop files or folders here") if big else tr("Drop more files here"))
@@ -627,9 +673,11 @@ class DropArea(QFrame):
         self.words.style().polish(self.words)
         self.folder_link.setVisible(not big)
         self.sub.setVisible(big)
-        for b in (self.files_btn, self.folder_btn, self.paste_btn):
+        for b in (self.folder_btn, self.paste_btn):
             b.setVisible(big)
-        self.setMinimumHeight(260 if big else 56)
+        # (Add files sits right above it, the one main button of the page: no second one here)
+        self.files_btn.setVisible(False)
+        self.setMinimumHeight(168 if big else 56)
         self.setMaximumHeight(16777215 if big else 64)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
 
@@ -653,9 +701,9 @@ class DropArea(QFrame):
         p.setRenderHint(QPainter.Antialiasing)
         t = self.ws.t
         hot = getattr(self, "_hot", False)
-        edge = QColor(BRAND[t.dark][0]) if hot else QColor(t.tokens.line_strong)
-        wash = QColor(BRAND[t.dark][0])
-        wash.setAlpha((14 if hot else 8) if self.big else (10 if hot else 0))
+        edge = QColor(_gold(t)) if hot else QColor(t.tokens.line_strong)
+        wash = QColor(_gold(t)) if hot else QColor(t.tokens.text)  # (quiet paper; a touch of gold under the mouse)
+        wash.setAlpha((16 if hot else 5) if self.big else (12 if hot else 0))
         pen = QPen(edge, 1.3, Qt.CustomDashLine)
         pen.setDashPattern([5, 4])
         p.setPen(pen)
@@ -675,7 +723,7 @@ class _DropCover(QWidget):
     def paintEvent(self, _e):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        teal = QColor(BRAND[self.t.dark][0])
+        teal = QColor(_gold(self.t))
         back = QColor(self.t.tokens.canvas)
         back.setAlpha(215)
         r = self.rect().adjusted(2, 2, -2, -2)
@@ -775,7 +823,7 @@ class OpRow(QFrame):
         self.title.setFullText(f"{title} · {op.what}" if op.what else title)
         pct = round(op.progress * 100)
         dpr = self.devicePixelRatioF() or 1.0
-        teal = QColor(BRAND[t.dark][0])
+        teal = QColor(_brand(t)[0])
         if op.state == fw.WAITING:
             detail = tr("Waiting for the one before it")
             self.mark.setPixmap(_mark("ring", QColor(t.tokens.muted), 24, max(2.0, dpr)))
@@ -1372,7 +1420,7 @@ class ToolPanel(QFrame):
             self.save_to = SaveTo(self)
             lay.addWidget(self.save_to)
         self.run_btn = _button("", "bigAction", self._run)
-        self.run_btn.setIcon(icons.icon(tool.icon, QColor(BRAND[self.t.dark][1])))
+        self.run_btn.setIcon(icons.icon(tool.icon, QColor(_brand(self.t)[1])))
         self.run_btn.setIconSize(QSize(20, 20))
         self.foot_lay.addWidget(self.run_btn)
         self.page_btn = _button("", "link", self._open_page)
@@ -1733,6 +1781,48 @@ def run(w: "MainWindow", tool: ft.FileTool, files: list[Path]):
 
 # ----------------------------------------------------------------------------- the tool library
 
+class _Shelf(QWidget):
+    """The library's cards in same-width columns, as many as fit (each at least min_width wide), picking the
+    number of columns that leaves the last row least empty (7 cards: 4 + 3, not 6 + 1)."""
+
+    def __init__(self, min_width: int, spacing: int, max_columns: int):
+        super().__init__()
+        self.min_width, self.max_columns = min_width, max_columns
+        self.tiles: list[QWidget] = []
+        self.cols = 0
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setSpacing(spacing)
+
+    def addWidget(self, tile: QWidget):
+        self.tiles.append(tile)
+        self._flow(force=True)
+
+    def _columns(self, width: int) -> int:
+        gap = self.grid.spacing()
+        n = len(self.tiles)
+        most = max(1, min(self.max_columns, n, (width + gap) // (self.min_width + gap)))
+        least = max(1, (most + 1) // 2)
+        return min(range(least, most + 1), key=lambda c: ((-n) % c, -c))
+
+    def _flow(self, force: bool = False):
+        width = self.width() if self.width() > 50 else 800
+        cols = self._columns(width)
+        if cols == self.cols and not force:
+            return
+        self.cols = cols
+        for tile in self.tiles:
+            self.grid.removeWidget(tile)
+        for i, tile in enumerate(self.tiles):
+            self.grid.addWidget(tile, i // cols, i % cols)
+        for c in range(self.max_columns):
+            self.grid.setColumnStretch(c, 1 if c < cols else 0)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._flow()
+
+
 class ToolLibrary(QFrame):
     """Under the files: a tile for each tool, by category (the box at the top finds any of their actions by name
     or what it does), pins, what's coming on its own tab, and switching tools on or off."""
@@ -1770,7 +1860,7 @@ class ToolLibrary(QFrame):
         self.sep = _vline()
         head.addWidget(self.sep)
         self.explore = _button(tr("Explore upcoming features"), "link", lambda: ws.w.open_page("Soon"))
-        self.explore.setIcon(icons.icon("arrow_left" if is_rtl() else "arrow_right", BRAND[self.t.dark][0]))
+        self.explore.setIcon(icons.icon("arrow_left" if is_rtl() else "arrow_right", _gold(self.t)))
         self.explore.setLayoutDirection(Qt.LeftToRight if is_rtl() else Qt.RightToLeft)  # (the arrow after the words)
         self.explore.setIconSize(QSize(14, 14))
         head.addWidget(self.explore)
@@ -1838,9 +1928,13 @@ class ToolLibrary(QFrame):
     def fill(self):
         from .atomic.widgets import FlowLayout
         self._clear()
-        holder = QWidget()
-        flow = FlowLayout(holder, spacing=10)
-        flow.setContentsMargins(0, 0, 0, 0)
+        if self.tab == "now":
+            holder = _Shelf(160, 10, 4)
+            flow = holder
+        else:
+            holder = QWidget()
+            flow = FlowLayout(holder, spacing=10)
+            flow.setContentsMargins(0, 0, 0, 0)
         self.tiles = []
         if self.tab == "now":
             items = self.ws.state.chosen()
@@ -1905,19 +1999,10 @@ class ToolLibrary(QFrame):
                 tip = self._family_tip(fam)
                 tile.setToolTip(tip)
                 tile.setAccessibleDescription(tip)
+                tile.set_line(tip)
 
     def _size_tiles(self):
-        """The tiles share the row: all on one line when they fit (none narrower than 92 px), as in a shelf."""
-        tiles = getattr(self, "tiles", [])
-        if not tiles:
-            return
-        room = max(200, self.width() - 38)
-        n, gap = len(tiles), 10
-        cols = n if n * 92 + (n - 1) * gap <= room else max(1, (room + gap) // (102 + gap))
-        width = max(92, min(132, (room - (cols - 1) * gap) // cols))
-        for tile in tiles:
-            if _alive(tile) and tile.width() != width:
-                tile.setFixedWidth(width)
+        """(The shelf lays the cards out itself: same-width columns, rows as even as they can be.)"""
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -1948,7 +2033,7 @@ class ToolLibrary(QFrame):
         for tool in [x for x in tools if x.id in on] + [x for x in tools if x.id not in on]:
             grid.add(ToolSwitchCard(tool, tool.id in on, lambda n=tool.page: self.ws.w.open_page(n),
                                     self.ws.w._tool_switched, self.t.dark, self.devicePixelRatioF(),
-                                    fresh=tool.id in fresh, accent=QColor(BRAND[self.t.dark][0])))
+                                    fresh=tool.id in fresh, accent=QColor(_brand(self.t)[0])))
         hl.addWidget(grid)
         self.body_lay.addWidget(holder)
 
@@ -1960,6 +2045,8 @@ class ToolLibrary(QFrame):
                 tile.setProperty("picked", on)
                 tile.style().unpolish(tile)
                 tile.style().polish(tile)
+                if isinstance(tile, LibTile):
+                    tile._icon_look()
 
 
 # ----------------------------------------------------------------------------- the page
@@ -2036,13 +2123,15 @@ class FilesWorkspace(QWidget):
         words.addWidget(_label(tr(self.sec.name), "h1"))
         words.addWidget(_label(tr("One workspace for all your files"), "muted", wrap=True))
         head.addLayout(words, 1)
+        # (the page's one main button, on the heading's line as in the other big apps)
+        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(_brand(self.t)[1]))
+        head.addWidget(self.add_btn, 0, Qt.AlignVCenter)
         return box
 
     def _toolbar(self) -> QHBoxLayout:
         t = self.t
         bar = QHBoxLayout()
         bar.setSpacing(10)
-        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(BRAND[t.dark][1]))
         self.find = QLineEdit()
         self.find.setObjectName("toolSearch")
         self.find.setPlaceholderText(tr("Search tools (e.g., merge, compress, convert)"))
@@ -2056,7 +2145,6 @@ class FilesWorkspace(QWidget):
         self.all_btn.setLayoutDirection(Qt.RightToLeft if not is_rtl() else Qt.LeftToRight)  # (its arrow after the words)
         self.tools_btn = _button(tr("Tools"), "allTools", self._toggle_panel, "puzzle_piece", t.text)
         self.tools_btn.setCheckable(True)
-        bar.addWidget(self.add_btn)
         bar.addWidget(self.find, 1)
         bar.addWidget(self.all_btn)
         bar.addWidget(self.tools_btn)
@@ -2131,7 +2219,7 @@ class FilesWorkspace(QWidget):
         """A file's kind as a small icon on a soft square of its colour (PDFs red, videos violet…)."""
         from PySide6.QtGui import QIcon
         t = self.t
-        color = KIND_COLORS.get(kind) or (BRAND[t.dark][0] if kind == "image" else t.tokens.muted.name())
+        color = KIND_COLORS.get(kind) or (IMAGE_KIND[t.dark] if kind == "image" else t.tokens.muted.name())
         key = ("kind:" + kind, QColor(color).name())
         cache = self.__dict__.setdefault("_icons", {})
         if key not in cache:
@@ -2241,7 +2329,7 @@ class FilesWorkspace(QWidget):
             item.setToolTip(COL_STATUS, tr("{tool} doesn't take this kind of item", tool=tr(tool.name)))
             return
         color = {fw.DONE: t.tokens.success, fw.READY: t.tokens.success, fw.PROBLEM: t.tokens.danger,
-                 fw.WORKING: QColor(BRAND[t.dark][0])}.get(state, t.tokens.muted)
+                 fw.WORKING: QColor(_brand(t)[0])}.get(state, t.tokens.muted)
         item.setText(COL_STATUS, tr(STATE_WORDS[state]))
         item.setForeground(COL_STATUS, t.tokens.text if state in (fw.READY, fw.DONE) else color)
         if state in (fw.READY, fw.DONE):
@@ -2462,7 +2550,7 @@ class FilesWorkspace(QWidget):
 
     def _fit_toolbar(self):
         """Narrow: the toolbar's buttons keep only their icons (none is ever cut short)."""
-        tight = self.width() < 760
+        tight = self.width() < 560
         for b, words in ((self.all_btn, tr("All tools")), (self.tools_btn, tr("Tools"))):
             b.setText("" if tight else words)
             b.setAccessibleName(words)
