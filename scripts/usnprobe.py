@@ -34,7 +34,7 @@ def ioctl(h, code, inbuf=b"", size=64):
 
 
 def path_of(hint, frn):
-    desc = struct.pack("<IIq8x", 24, 0, frn)
+    desc = struct.pack("<IIQ8x", 24, 0, frn & 0xFFFFFFFFFFFFFFFF)
     h = k32.OpenFileById(hint, desc, 0x80, SHARE, None, 0x02000000)  # FILE_READ_ATTRIBUTES, backup semantics
     if h in (None, INVALID):
         return None, ctypes.get_last_error()
