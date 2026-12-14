@@ -566,6 +566,27 @@ def icons_color(dark: bool) -> QColor:
     return tokens.current().muted
 
 
+class _PathLabel(QLabel):
+    """A long path that shortens itself in the middle to fit (the whole of it in its tip)."""
+
+    def __init__(self):
+        super().__init__()
+        self.full = ""
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+
+    def set_full(self, text: str):
+        self.full = text
+        self.setToolTip(text)
+        self._fit()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit()
+
+    def _fit(self):
+        self.setText(i18n.ltr(self.fontMetrics().elidedText(self.full, Qt.ElideMiddle, max(40, self.width() - 4))))
+
+
 def _hero_ink(t, lead: bool = False) -> QColor:
     """The colour of an icon on Home's ink welcome card: ink on its gold main button, light on the card itself
     in light mode (where the card is ink), the usual words' colour in dark mode."""
@@ -3708,10 +3729,10 @@ class MainWindow(QWidget):
         bl.addWidget(label(tr("Screenshots are saved in")))
         row = QHBoxLayout()
         row.setSpacing(8)
-        self.cap_folder_label = label("", "muted")
+        self.cap_folder_label = _PathLabel()
+        self.cap_folder_label.setObjectName("muted")
         self.cap_folder_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.cap_folder_label.setMinimumWidth(60)
-        self.cap_folder_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)  # (shortened, never wider)
         row.addWidget(self.cap_folder_label, 1)
         row.addWidget(button(tr("Open"), on_click=self._open_capture_folder))
         row.addWidget(button(tr("Change…"), on_click=self._pick_cap_folder))
@@ -3731,8 +3752,7 @@ class MainWindow(QWidget):
         if not _alive(getattr(self, "cap_folder_label", None)):
             return
         folder = str(screenshots_folder())
-        self.cap_folder_label.setText(short_name(folder, 50))
-        self.cap_folder_label.setToolTip(folder)
+        self.cap_folder_label.set_full(folder)
         self.cap_folder_reset.setVisible(bool(self.c.settings.cap_folder))
 
     def _pick_cap_folder(self):
