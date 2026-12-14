@@ -49,7 +49,9 @@ def test_the_rows_in_order(window):
     w = window
     rows = shown(w)
     assert rows[0] == "Home" and rows[1] is None  # (a line under Home)
-    assert rows[-3:] == ["History", "General", "About"] and rows[-4] is None  # (the room above them)
+    # (the room, then the quieter rows at the bottom: Coming soon when a section rests, History, Settings, About)
+    bottom = (["Soon"] if "Soon" in rows else []) + ["History", "General", "About"]
+    assert rows[-len(bottom):] == bottom and rows[-len(bottom) - 1] is None
     assert "Updates" not in w.nav_rows
     for sec in all_tools.SECTIONS:
         assert (sec.page in w.nav_rows) != all_tools.section_paused(sec), sec.id

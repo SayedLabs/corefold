@@ -89,4 +89,7 @@ class Tour(QDialog):
         self.next.setText(tr("Start") if last else tr("Next"))
         self.back.setVisible(i > 0)
         self.skip.setVisible(not last)
-        self.dots.setText(" ".join("●" if n == i else "○" for n in range(self.stack.count())))
+        dots = ["●" if n == i else "○" for n in range(self.stack.count())]
+        if self.layoutDirection() == Qt.RightToLeft:  # (the first step on the right, like the words)
+            dots.reverse()
+        self.dots.setText(" ".join(dots))

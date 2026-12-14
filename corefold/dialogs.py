@@ -7,7 +7,7 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFileDialog,
                                QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QRadioButton, QSlider,
                                QSpinBox, QVBoxLayout)
@@ -37,6 +37,9 @@ class Base(QDialog):
             s = QLabel(subtitle)
             s.setObjectName("muted")
             s.setWordWrap(True)
+            # (a file's name is left-to-right text: in Arabic it still lines up with the title, on the right)
+            if QGuiApplication.layoutDirection() == Qt.RightToLeft:
+                s.setAlignment(Qt.AlignRight | Qt.AlignAbsolute | Qt.AlignVCenter)
             self.lay.addWidget(s)
 
     def buttons(self, ok_text: str = ""):
@@ -755,11 +758,10 @@ class PackDialog(Base):
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
         grid.setVerticalSpacing(10)
-        pw_row = QHBoxLayout()
-        pw_row.addWidget(self.password, 1)
-        pw_row.addWidget(show)
+        # ("Show" under the two password boxes, so both boxes are the same width and nothing touches)
         rows = [(tr("Name"), self.name), (tr("Type"), self.format), (tr("Compression"), self.level),
-                (tr("Password"), pw_row), ("", self.password2), (tr("Split into parts"), self.split)]
+                (tr("Password"), self.password), ("", self.password2), ("", show),
+                (tr("Split into parts"), self.split)]
         for r, (label, w) in enumerate(rows):
             if label:
                 grid.addWidget(QLabel(label), r, 0)

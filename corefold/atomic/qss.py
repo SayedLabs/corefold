@@ -42,11 +42,11 @@ QLabel#version { color: $subtle; font-size: ${caption}pt; }
 QLabel#unsaved { color: $warning; font-weight: 600; }
 QLabel#warning { color: $text; background: $surface; border: 1px solid $line_strong; border-$lead_side: 3px solid $warning;
                  border-radius: ${r_md}px; padding: 9px 12px; }
-QLabel#chip { background: $select; color: $text; border-radius: 10px; padding: 2px 10px;
+QLabel#chip { background: $select; color: $text; border-radius: 8px; padding: 2px 10px;
               font-size: ${caption_plus}pt; font-weight: 600; }
 QLabel#kbd { background: $field; color: $muted; border: 1px solid $line_strong; border-bottom-width: 2px;
              border-radius: 5px; padding: 0 5px; font-size: ${caption}pt; font-weight: 600; }
-QLabel#badge { background: $hover; border: 1px solid $border; border-radius: ${r_md}px; padding: 2px 8px;
+QLabel#badge { background: $hover; border: 1px solid $border; border-radius: 9px; padding: 2px 9px;
                font-size: ${caption}pt; }
 QLabel#step { background: $select; color: $text; border-radius: 13px; font-weight: 700; }
 QLabel#stat { font-family: $font_display; font-size: ${h1}pt; font-weight: 600; color: $text; }
@@ -138,18 +138,20 @@ QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url($up); width: 10px; hei
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url($down); width: 10px; height: 10px; }
 
 QCheckBox { spacing: 10px; }
-QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid $line_strong; background: $field; }
+QCheckBox::indicator { width: 18px; height: 18px; border-radius: 5px; border: 1px solid $edge_control; background: $field; }
 QCheckBox::indicator:hover { border-color: $muted; }
 QCheckBox::indicator:checked { background: $accent; border-color: $accent; image: url($check); }
 QCheckBox::indicator:disabled { background: transparent; border-color: $border; }
 QRadioButton { spacing: 10px; padding: 3px 0; }
-QRadioButton::indicator { width: 16px; height: 16px; border-radius: 9px; border: 1px solid $line_strong; background: $field; }
+QRadioButton::indicator { width: 16px; height: 16px; border-radius: 8px; border: 1px solid $edge_control; background: $field; }
 QRadioButton::indicator:hover { border-color: $muted; }
 QRadioButton::indicator:checked { border: 1px solid $accent;
         background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
                     stop:0 $accent, stop:0.45 $accent, stop:0.55 $field, stop:1 $field); }
 QSlider::groove:horizontal { height: 4px; background: $line_strong; border-radius: 2px; }
-QSlider::sub-page:horizontal { background: $accent; border-radius: 2px; }
+/* (Qt draws "sub-page" on the left even in a right-to-left window, where the filled part is on the right) */
+QSlider::sub-page:horizontal { background: $slider_left; border-radius: 2px; }
+QSlider::add-page:horizontal { background: $slider_right; border-radius: 2px; }
 QSlider::handle:horizontal { background: $knob; border: 4px solid $knob_ring; width: 10px; height: 10px; margin: -7px 0;
                              border-radius: 9px; }
 QSlider::handle:horizontal:hover { border-width: 3px; }
@@ -165,6 +167,7 @@ QTreeView::indicator { width: 16px; height: 16px; border-radius: 4px; border: 1p
 QTreeView::indicator:hover { border-color: $muted; }
 QTreeView::indicator:checked { background: $accent; border-color: $accent; image: url($check); }
 QTreeView::indicator:indeterminate { background: $select; border-color: $muted; }
+QHeaderView { background: $surface; border: none; }  /* (in RTL its bare edge showed as a white line) */
 QHeaderView::section { background: $surface; color: $muted; border: none; border-bottom: 1px solid $border; padding: 7px 6px;
         font-weight: 600; font-size: ${caption_plus}pt; }
 QHeaderView::section:hover { color: $text; }
@@ -222,6 +225,8 @@ def base(p: Palette, rtl: bool = False, check: str = "", up: str = "", down: str
         knob=(p.text if p.dark else QColor("#ffffff")).name(), knob_ring=p.accent.name(),
         check=check, up=up, down=down,
         lead_side="right" if rtl else "left",
+        edge_control=mix(p.faint, p.muted, 0.35).name(),  # (an empty tick box or round choice: easy to see)
+        slider_left=(p.line_strong if rtl else p.accent).name(), slider_right=(p.accent if rtl else p.line_strong).name(),
     )
 
 

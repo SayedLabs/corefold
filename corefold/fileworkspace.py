@@ -627,9 +627,11 @@ class DropArea(QFrame):
         self.words.style().polish(self.words)
         self.folder_link.setVisible(not big)
         self.sub.setVisible(big)
-        for b in (self.files_btn, self.folder_btn, self.paste_btn):
+        for b in (self.folder_btn, self.paste_btn):
             b.setVisible(big)
-        self.setMinimumHeight(260 if big else 56)
+        # (Add files sits right above it, the one main button of the page: no second one here)
+        self.files_btn.setVisible(False)
+        self.setMinimumHeight(200 if big else 56)
         self.setMaximumHeight(16777215 if big else 64)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
 

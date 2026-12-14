@@ -303,6 +303,13 @@ def stylesheet(t: Theme, scale: float = 1.0) -> str:
         nav_hover=mix(p.backdrop, p.text, 0.06).name(), nav_press=mix(p.backdrop, p.text, 0.1).name(),
         lead_side=lead, font_display=tokens.FONT_DISPLAY, stage=p.canvas.name(), partial=_partial_image(p.on_accent),
     )
+    # (a main button with a menu, like "Add a cloud": its arrow in the button's own text colour, not grey)
+    own += ("QPushButton#primary::menu-indicator { image: url(%s); }\n"
+            % _chevron_image(p.on_primary, False).replace("\\", "/"))
+    # (Home's first quick action is the page's one main button: the quick shape in the main button's colours)
+    own += ("QPushButton#quick[lead=\"true\"] { background: %s; color: %s; border-color: %s; }\n"
+            "QPushButton#quick[lead=\"true\"]:hover { background: %s; border-color: %s; }\n"
+            % (p.primary.name(), p.on_primary.name(), p.primary.name(), p.primary_hover.name(), p.primary_hover.name()))
     return qss.scaled(base + own, scale)
 
 

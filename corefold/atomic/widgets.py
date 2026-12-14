@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLayout, QLabel, QListView,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
@@ -168,11 +168,12 @@ class Switch(QCheckBox):
             tx = (self.width() - TRACK_W) / 2
         track = QRectF(tx, ty, TRACK_W, TRACK_H)
         on = self._pos
-        off_fill = mix(t.field, t.text, 0.05) if self._hover else t.field
+        # (off: a filled grey track with a clear edge, so it reads as a switch on any card, light or dark)
+        off_fill = mix(t.select, t.text, 0.05) if self._hover else t.select
         fill = mix(off_fill, t.accent, on)
         if not enabled:
             fill = mix(fill, t.surface, 0.55)
-        edge = mix(t.faint if self._hover else t.line_strong, t.accent, on)
+        edge = mix(t.faint if self._hover else mix(t.faint, t.muted, 0.35), t.accent, on)
         p.setPen(QPen(edge if on < 1 else t.accent, 1))
         p.setBrush(fill)
         p.drawRoundedRect(track.adjusted(0.5, 0.5, -0.5, -0.5), TRACK_H / 2, TRACK_H / 2)
@@ -180,7 +181,8 @@ class Switch(QCheckBox):
         travel = TRACK_W - 6 - 14
         x0 = track.left() + 3 + 7
         cx = x0 + travel * (1 - on if rtl else on)
-        knob = mix(t.muted, QColor("#ffffff"), on)  # (white when on, whatever the accent, like iOS)
+        # (when on: white on a deep accent, ink on a pale one like Ink in dark mode, so it always shows)
+        knob = mix(t.muted, t.on_accent, on)
         if not enabled:
             knob = mix(knob, t.surface, 0.5)
         p.setPen(Qt.NoPen)
@@ -513,22 +515,36 @@ class SearchButton(QPushButton):
         p.setRenderHint(QPainter.Antialiasing)
         hover = self.underMouse()
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        p.setPen(QPen(t.faint if hover else t.line_strong, 1))
+        radius = min(r.height() / 2, RADIUS["lg"] - 2)
+        if r.width() < 80:  # (the sidebar showing icons only: just the magnifier, like the rows under it)
+            if hover:
+                p.setPen(Qt.NoPen)
+                p.setBrush(t.hover)
+                p.drawRoundedRect(r, radius, radius)
+            if self.glyph is not None:
+                self.glyph.paint(p, QRect(int(r.center().x() - 9), int(r.center().y() - 9), 18, 18))
+            if self.hasFocus():
+                p.setPen(QPen(t.accent, 2))
+                p.setBrush(Qt.NoBrush)
+                p.drawRoundedRect(r.adjusted(1, 1, -1, -1), radius - 1, radius - 1)
+            p.end()
+            return
+        p.setPen(QPen(t.faint if hover else t.border, 1))
         p.setBrush(t.hover if hover else t.field)
-        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        p.drawRoundedRect(r, radius, radius)
         rtl = self.layoutDirection() == Qt.RightToLeft
         fm = QFontMetrics(self.font())
         if self.glyph is not None:
-            ix = r.right() - 14 - 16 if rtl else r.left() + 14
+            ix = r.right() - 12 - 16 if rtl else r.left() + 12
             self.glyph.paint(p, QRect(int(ix), int(r.center().y() - 8), 16, 16))
         small = self.font()
         small.setPointSizeF(max(6.5, small.pointSizeF() * 0.8))
         small.setWeight(small.Weight.DemiBold)
         sfm = QFontMetrics(small)
         kw = sfm.horizontalAdvance(self.keys) + 12
-        kx = r.left() + 7 if rtl else r.right() - 7 - kw
+        kx = r.left() + 6 if rtl else r.right() - 6 - kw
         key = QRectF(kx, r.center().y() - 10, kw, 20)
-        p.setPen(QPen(t.line_strong, 1))
+        p.setPen(QPen(t.border, 1))
         p.setBrush(t.canvas)
         p.drawRoundedRect(key, 6, 6)
         p.setFont(small)
@@ -536,14 +552,14 @@ class SearchButton(QPushButton):
         p.drawText(key, Qt.AlignCenter, self.keys)
         p.setFont(self.font())
         p.setPen(t.muted if hover else t.subtle)
-        text = QRectF(r.left() + kw + 14, r.top(), r.width() - kw - 50, r.height()) if rtl else \
-            QRectF(r.left() + 38, r.top(), r.width() - kw - 50, r.height())
+        text = QRectF(r.left() + kw + 12, r.top(), r.width() - kw - 46, r.height()) if rtl else \
+            QRectF(r.left() + 36, r.top(), r.width() - kw - 46, r.height())
         p.drawText(text, (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter | Qt.AlignAbsolute,
                    fm.elidedText(self.hint, Qt.ElideRight, int(text.width())))
         if self.hasFocus():
             p.setPen(QPen(t.accent, 2))
             p.setBrush(Qt.NoBrush)
-            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), r.height() / 2 - 1, r.height() / 2 - 1)
+            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), radius - 1, radius - 1)
         p.end()
 
 

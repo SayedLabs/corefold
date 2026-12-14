@@ -147,7 +147,7 @@ def label(text: str = "", name: str | None = None, wrap: bool = False) -> QLabel
 
 
 def button(text: str, name: str | None = None, on_click=None) -> QPushButton:
-    b = QPushButton(text)
+    b = QPushButton(text.replace("&", "&&"))  # (an "&" in a name, like "Images & screen", is shown, not a shortcut key)
     if name:
         b.setObjectName(name)
     b.setCursor(Qt.PointingHandCursor)
@@ -199,6 +199,7 @@ def tool_header(product: str, title: str, intro: str, dark: bool, dpr: float, ex
     from .atomic.widgets import GlowPanel
     banner = GlowPanel(color=QColor(icons.PRODUCT_COLORS.get(product, ("#3cc7b2", "#0f8f7c"))[0 if dark else 1]),
                        rings=False)
+    banner.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)  # (never stretched by an empty page under it)
     head = QHBoxLayout(banner)
     head.setContentsMargins(0, 0, 0, 4)
     head.setSpacing(12)
@@ -791,6 +792,13 @@ class MainWindow(QWidget):
         side.setContentsMargins(10, 12, 8, 12)
         side.setSpacing(12)
         side.addLayout(brand)
+        # the search, first thing under the name (Ctrl + K anywhere): pages, settings and actions
+        from .atomic.widgets import SearchButton
+        self.search_btn = SearchButton(tr("Search"))
+        self.search_btn.setFixedHeight(36)
+        self.search_btn.setToolTip(tr("Find any page, setting or action (Ctrl + K)"))
+        self.search_btn.clicked.connect(self.open_palette)
+        side.addWidget(self.search_btn)
         side.addWidget(self.nav, 1)
         self.version_label = label(tr("Version {version}", version=__version__), "version")
         self.version_label.setContentsMargins(8, 0, 8, 0)
@@ -1052,9 +1060,9 @@ class MainWindow(QWidget):
             uses = self._nav_uses(sec)
             rows.append((sec.page, "section" if uses else "page", row_h))
             rows += [(tool.page, "tool", row_h - 4) for tool in uses]
-        if any(all_tools.section_paused(sec) for sec in self.sections):
-            rows.append(("Soon", "page", row_h))
         rows.append((None, "space", 0))
+        if any(all_tools.section_paused(sec) for sec in self.sections):  # (with the quieter rows at the bottom)
+            rows.append(("Soon", "page", row_h))
         rows += [(name, "page", row_h) for name in NAV_BOTTOM]
         from .navbar import FULL_ROLE, MOVE_ROLE
         nav._finish_fold()
@@ -1328,7 +1336,7 @@ class MainWindow(QWidget):
         self.refresh_history()
         t = self.c.theme
         for b, name in self.quick_buttons:
-            b.setIcon(icons.icon(name, t.text))
+            b.setIcon(icons.icon(name, t.tokens.on_primary if b.property("lead") else t.text))
         self._color_chips(t)
 
     def _color_chips(self, t: Theme):
@@ -1992,7 +2000,7 @@ class MainWindow(QWidget):
     # ---- the strip at the top: Back, where you are, search, light or dark
 
     def _top_bar(self) -> QWidget:
-        from .atomic.widgets import IconButton, SearchButton
+        from .atomic.widgets import IconButton
         bar = QWidget()
         bar.setObjectName("topBar")
         row = QHBoxLayout(bar)
@@ -2004,11 +2012,6 @@ class MainWindow(QWidget):
         self.crumb = label("", "muted")
         row.addWidget(self.crumb)
         row.addStretch()
-        self.search_btn = SearchButton(tr("Search Rakiza Core"))
-        self.search_btn.setMinimumWidth(240)
-        self.search_btn.setToolTip(tr("Find any page, setting or action (Ctrl + K)"))
-        self.search_btn.clicked.connect(self.open_palette)
-        row.addWidget(self.search_btn)
         self.top_actions = QHBoxLayout()  # (room for more buttons, like the Quick menu's)
         self.top_actions.setSpacing(4)
         self.quick_btn = IconButton(tr("Quick menu"), parent=self)  # (shown below: never a window of its own)
@@ -2377,6 +2380,7 @@ class MainWindow(QWidget):
         def wrapped(text: str, name: str | None = None) -> QLabel:
             words = label(text, name, wrap=True)
             words.setContentsMargins(2, 0, 2, 0)
+            words.setAlignment(Qt.AlignLeft | Qt.AlignTop)  # (in line with its mark, even given more height)
             return words
         if heading:
             lay.addSpacing(6)
@@ -2593,8 +2597,13 @@ class MainWindow(QWidget):
         tool = all_tools.BY_PAGE[name]
         w, lay = page(tr(tool.nav))
         lay.itemAt(0).widget().hide()  # the big title is shown next to the tile instead
-        lay.addLayout(tool_header(tool.product, tr(tool.nav), tr(tool.line), self.c.theme.dark,
-                                  self.devicePixelRatioF(), pill=tr("Coming soon")))
+        if self._one_tool_of(name) is None:
+            lay.addLayout(tool_header(tool.product, tr(tool.nav), tr(tool.line), self.c.theme.dark,
+                                      self.devicePixelRatioF(), pill=tr("Coming soon")))
+        else:  # (a Files tool: the line above already names it and says what it does)
+            pill = label(tr("Coming soon"), "soonPill")
+            pill.setFixedHeight(20)
+            lay.addWidget(pill, 0, Qt.AlignLeading)
         box, bl = card(10)
         bl.addWidget(label(tr("What it will do"), "h2"))
         for text in tool.features:
@@ -2641,7 +2650,12 @@ class MainWindow(QWidget):
         hl.setContentsMargins(0, 6, 0, 8)
         hl.setSpacing(6)
         self.hello = label(_greeting(), "display")
-        hl.addWidget(self.hello)
+        greet = QHBoxLayout()
+        greet.setSpacing(4)
+        greet.addWidget(self.hello)
+        greet.addStretch()
+        self._home_head = greet  # (Customize and, while changing the page, Add a widget and Start again)
+        hl.addLayout(greet)
         hl.addWidget(label(tr("Your everyday tools in one place. Drop files anywhere in this window, or press "
                               "Ctrl + K to find any page, setting or action."), "muted", wrap=True))
         hl.addSpacing(10)
@@ -2656,6 +2670,7 @@ class MainWindow(QWidget):
             box = QVBoxLayout()
             box.setSpacing(0)
             value = label("0", "heroStat")
+            value.setAlignment((Qt.AlignRight if i18n.is_rtl() else Qt.AlignLeft) | Qt.AlignAbsolute | Qt.AlignVCenter)
             box.addWidget(value)
             box.addWidget(label(text, "subtle"))
             figures.addLayout(box)
@@ -2674,6 +2689,8 @@ class MainWindow(QWidget):
             if tool_id in on and len(self.quick_buttons) < 3:
                 b = button(text, "quick", run)
                 b.setIconSize(QSize(18, 18))
+                if not self.quick_buttons:
+                    b.setProperty("lead", True)  # the first one is Home's main action
                 self.quick_buttons.append((b, name))
                 quick.addWidget(b)
         hl.addLayout(quick)
@@ -2681,9 +2698,7 @@ class MainWindow(QWidget):
 
         # the widgets: what this person put on their Home page, in the sizes and places they chose
         from .homewidgets import Board
-        head = QHBoxLayout()
-        head.addWidget(label(tr("Widgets"), "title"))
-        head.addStretch()
+        head = self._home_head  # (on the greeting's line: the widgets come straight under it, no heading)
         self.home_again = button(tr("Start again"), "flat", self._home_start_again)
         self.home_again.hide()
         head.addWidget(self.home_again)
@@ -2694,8 +2709,7 @@ class MainWindow(QWidget):
         head.addWidget(self.home_add)
         self.home_edit = button(tr("Customize"), "flat", lambda: self.home_board.set_editing(not self.home_board.editing))
         self.home_edit.setIconSize(QSize(16, 16))
-        head.addWidget(self.home_edit)
-        lay.addLayout(head)
+        head.addWidget(self.home_edit, 0, Qt.AlignVCenter)
         self.home_board = Board(self)
         self.home_board.editing_changed.connect(self._home_editing)
         self._home_icons(self.c.theme)
@@ -3097,7 +3111,7 @@ class MainWindow(QWidget):
         self.accent_name = label("", "muted")
         win_text = Segmented([(k, tr(v)) for k, v in WINDOW_TEXT.items()], s.window_text)
         win_text.changed.connect(lambda v: self._look_changed("window_text", v))
-        for title, widget in ((tr("Appearance"), appearance), (tr("Accent colour"), self.swatches),
+        for title, widget in ((tr("Light or dark"), appearance), (tr("Accent colour"), self.swatches),
                               (None, self.accent_name), (tr("Text size in Rakiza Core's windows"), win_text)):
             if title:
                 cl.addSpacing(6)
@@ -3197,11 +3211,12 @@ class MainWindow(QWidget):
         pl.addWidget(self.legend)
         pl.addStretch()
 
-        row = QHBoxLayout()
-        row.setSpacing(14)
-        row.addWidget(controls, 1)
-        row.addWidget(preview_box)
-        lay.addLayout(row)
+        # side by side when there's room, the preview under the choices when there isn't (it never spills out)
+        from .atomic.widgets import ResponsiveGrid
+        row = ResponsiveGrid(360, 14, 2)
+        row.add(controls)
+        row.add(preview_box)
+        lay.addWidget(row)
         lay.addLayout(_reset_row(lambda: self.reset_to_defaults(WHEEL_KEYS)))
         lay.addStretch()
         return w
@@ -3980,6 +3995,8 @@ class MainWindow(QWidget):
             self._stat_glyphs.append((glyph, name))
             tl.addWidget(glyph)
             tl.addSpacing(6)
+            # (a number is left-to-right text: in Arabic it would sit on the far side from its words)
+            value.setAlignment((Qt.AlignRight if i18n.is_rtl() else Qt.AlignLeft) | Qt.AlignAbsolute | Qt.AlignVCenter)
             tl.addWidget(value)
             tl.addWidget(label(text, "muted"))
             tiles.addWidget(tile, 1)
@@ -4710,7 +4727,7 @@ class MainWindow(QWidget):
         self.theme_btn.setToolTip(tr("Switch to light mode") if t.dark else tr("Switch to dark mode"))
         self.lang_btn.setIcon(icons.icon("globe", t.text))
         for b, name in self.quick_buttons:
-            b.setIcon(icons.icon(name, t.text))
+            b.setIcon(icons.icon(name, t.tokens.on_primary if b.property("lead") else t.text))
         self._color_chips(t)
         self._home_icons(t)
         if hasattr(self, "home_board"):

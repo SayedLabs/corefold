@@ -40,8 +40,8 @@ TYPE = {
     "strong": 10.5,     # row titles
     "subtitle": 11.5,   # card titles
     "title": 14.0,      # group headings on big pages
-    "h1": 20.0,         # a page's name
-    "display": 26.0,    # the greeting on the start page
+    "h1": 19.0,         # a page's name
+    "display": 23.0,    # the greeting on the start page
 }
 
 # ---- motion (milliseconds). Small things move fast; nothing waits on an animation.
@@ -78,6 +78,7 @@ class Palette:
     primary: QColor = None      # type: ignore[assignment]  # the main button of a screen
     on_primary: QColor = None   # type: ignore[assignment]
     primary_hover: QColor = None  # type: ignore[assignment]
+    gold: QColor = None         # type: ignore[assignment]  # the gold of the Rakiza mark: where you are, what's new
 
 
 def mix(a: QColor, b: QColor, t: float) -> QColor:
@@ -104,25 +105,29 @@ def palette(dark: bool, accent: QColor) -> Palette:
     and shows only where it means something."""
     a = QColor(accent)
     if dark:
-        surface = QColor("#1e1e21")
+        # ink: the near-black of the Rakiza mark, a breath of green in it, never pure black
+        surface = QColor("#1b1f1d")
         p = Palette(
             dark=True, accent=a, on_accent=on_color(a), accent_soft=mix(surface, a, 0.16),
-            accent_hover=a.lighter(110), backdrop=QColor("#19191b"), canvas=QColor("#131315"),
-            surface=surface, raised=QColor("#26262a"), field=QColor("#2a2a2e"), hover=QColor("#2a2a2f"),
-            pressed=QColor("#323237"), border=QColor("#26262a"), line_strong=QColor("#3a3a40"),
-            text=QColor("#f5f5f7"), muted=QColor("#a1a1a8"), subtle=QColor("#8e8e95"),
+            accent_hover=a.lighter(110), backdrop=QColor("#151917"), canvas=QColor("#101412"),
+            surface=surface, raised=QColor("#232826"), field=QColor("#252a27"), hover=QColor("#262b28"),
+            pressed=QColor("#2f3431"), border=QColor("#232826"), line_strong=QColor("#363c38"),
+            text=QColor("#f2f0e9"), muted=QColor("#a5a9a3"), subtle=QColor("#90958f"),
             danger=QColor("#ff6961"), success=QColor("#32d74b"), warning=QColor("#ffb340"),
-            scrim=QColor(0, 0, 0, 150), select=QColor("#2e2e33"), faint=QColor("#6e6e76"))
+            scrim=QColor(0, 0, 0, 150), select=QColor("#2b302d"), faint=QColor("#6b706b"))
+        p.gold = QColor("#d9b36a")
     else:
-        surface = QColor("#f5f5f7")
+        # paper: the cream of the Rakiza mark, kept very light so pages stay calm and bright
+        surface = QColor("#f5f3ee")
         p = Palette(
             dark=False, accent=a, on_accent=on_color(a), accent_soft=mix(QColor("#ffffff"), a, 0.10),
-            accent_hover=a.darker(110), backdrop=QColor("#ececef"), canvas=QColor("#ffffff"),
-            surface=surface, raised=QColor("#ffffff"), field=QColor("#ffffff"), hover=QColor("#ececf0"),
-            pressed=QColor("#e1e1e6"), border=QColor("#e6e6ea"), line_strong=QColor("#d2d2d7"),
-            text=QColor("#1d1d1f"), muted=QColor("#5e5e63"), subtle=QColor("#6e6e73"),
+            accent_hover=a.darker(110), backdrop=QColor("#f1efe9"), canvas=QColor("#fcfbf8"),
+            surface=surface, raised=QColor("#ffffff"), field=QColor("#ffffff"), hover=QColor("#ebe9e3"),
+            pressed=QColor("#e1ded7"), border=QColor("#e6e3db"), line_strong=QColor("#d3cfc5"),
+            text=QColor("#17201c"), muted=QColor("#585e5a"), subtle=QColor("#676c67"),
             danger=QColor("#d70015"), success=QColor("#1e7b34"), warning=QColor("#b25000"),
-            scrim=QColor(20, 20, 24, 90), select=QColor("#dcdce1"), faint=QColor("#a1a1a6"))
+            scrim=QColor(20, 24, 22, 90), select=QColor("#e0ddd4"), faint=QColor("#a29f97"))
+        p.gold = QColor("#9a6b1f")
     p.glyph = p.text
     p.primary, p.on_primary, p.primary_hover = p.accent, p.on_accent, p.accent_hover
     return p

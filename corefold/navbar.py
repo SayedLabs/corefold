@@ -99,7 +99,7 @@ class _Rows(QStyledItemDelegate):
         if sub:  # a tool under its section: a thin line down from the section's icon, the name in line with its
             ink = t.text if (selected or hovered) else mix(t.text, nav.ground(), 0.32)  # section's name
             gx = r.right() - 12 - 10 if rtl else r.left() + 12 + 10
-            p.setPen(QPen(selected and t.accent or t.border, 2 if selected else 1))
+            p.setPen(QPen(selected and (t.tokens.gold or t.accent) or t.border, 2 if selected else 1))
             p.drawLine(QPointF(gx, option.rect.top()), QPointF(gx, option.rect.bottom() + 1))
         name = None if sub else index.data(ICON_ROLE)
         show_icon = name and (compact or nav.show_icons)
@@ -108,8 +108,8 @@ class _Rows(QStyledItemDelegate):
         else:
             x = r.right() - 12 - 20 if rtl else r.left() + 12
             icon_box = QRectF(x, r.center().y() - 10, 20, 20)
-        if show_icon:
-            icons.paint(p, icon_box, name, ink)
+        if show_icon:  # (the page you're on: its icon in the gold of the Rakiza mark)
+            icons.paint(p, icon_box, name, (t.tokens.gold or ink) if selected else ink)
         badge = index.data(BADGE_ROLE)
         if not compact:
             mark = badge == DOT
@@ -119,7 +119,7 @@ class _Rows(QStyledItemDelegate):
             trail = 12
             fm = QFontMetrics(option.font)
             f = QFont(option.font)
-            if selected or kind == "section":
+            if selected:  # (only the page you're on stands out: a section's name looks like the others)
                 f.setWeight(QFont.Weight.DemiBold)
             if (kind == "section" and not badge) or mark:
                 trail += 18

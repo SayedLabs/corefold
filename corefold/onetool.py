@@ -53,7 +53,7 @@ class OneToolHead(QWidget):
         self.crumb.setAccessibleName(tr("Back to {name}", name=tr(sec.name)))
         self.crumb.clicked.connect(lambda _=False: self.opened.emit(sec.page))
         row.addWidget(self.crumb, 0, Qt.AlignVCenter)
-        sep = label("›" if not is_rtl() else "‹", "muted")
+        sep = label("›", "muted")  # (a mirrored character: right-to-left shows it as ‹ by itself)
         row.addWidget(sep, 0, Qt.AlignVCenter)
         self.name = label("", "cardTitle")
         row.addWidget(self.name, 0, Qt.AlignVCenter)
