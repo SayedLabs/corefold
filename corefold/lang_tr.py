@@ -607,6 +607,7 @@ STRINGS: dict[str, str] = {
     "unexpected answer from GitHub": "GitHub'dan beklenmeyen yanıt",
     "this release has no installer": "bu sürümün yükleyicisi yok",
     "this release has no checksum file, so it can't be verified": "bu sürümün sağlama toplamı dosyası yok, bu yüzden doğrulanamıyor",
+    "this release isn't signed by Rakiza Labs, so it wasn't installed": "bu sürüm Rakiza Labs tarafından imzalanmamış, bu yüzden yüklenmedi",
     "the download failed. Check your internet connection": "indirme başarısız oldu. İnternet bağlantınızı kontrol edin",
     "the installer isn't listed in the checksum file": "yükleyici sağlama toplamı dosyasında listelenmemiş",
     "the download was damaged (checksum mismatch). Try again later": "indirilen dosya hasarlı (sağlama toplamı uyuşmuyor). Daha sonra tekrar deneyin",

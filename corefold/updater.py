@@ -2,8 +2,9 @@
 Self-updating via GitHub Releases. No GUI code here.
 
 The build writes the GitHub repository ("owner/name") into _version.py. The app asks GitHub
-for the latest release, and if it's newer, downloads the installer, checks its SHA-256 against
-the release's SHA256SUMS.txt, and runs it silently. The installer closes the old copy, upgrades
+for the latest release, and if it's newer, downloads the installer, checks that the release's
+SHA256SUMS.txt is signed with one of Rakiza Labs' keys (UPDATE_KEYS), checks the installer's SHA-256
+against it, and runs it silently. The installer closes the old copy, upgrades
 it in place (settings kept) and starts the new one.
 """
 from __future__ import annotations
@@ -27,6 +28,18 @@ INSTALLER_PREFIX = "RakizaCore"
 UPDATE_FOLDER = "rakizacore-update"
 INSTALLER_RE = re.compile(r"^RakizaCore-Setup-[0-9A-Za-z.\-+]+\.exe$")
 SUMS_NAME = "SHA256SUMS.txt"
+SIG_NAME = "SHA256SUMS.txt.sig"
+SIG_HEADER = "Rakiza Core signature 1"
+
+# Rakiza Labs' keys (RSA 3072, the public halves: the modulus in base64, exponent 65537). An update is installed only
+# when its SHA256SUMS.txt.sig holds a signature of its SHA256SUMS.txt (PKCS#1 v1.5, SHA-256) made with one of them.
+# The private halves never go to GitHub: "main" signs every release on the owner's PC (scripts/release-key.ps1),
+# "spare" is kept away from it, for when "main" is lost. So someone who got hold of the GitHub account could put a
+# release there, but no copy would install it. The same keys as $UpdateKeys in installer/silent-update.ps1.
+UPDATE_KEYS = {
+    "main": "@MAIN@",
+    "spare": "@SPARE@",
+}
 
 
 class UpdateError(Exception):
@@ -44,6 +57,7 @@ class UpdateInfo:
     installer_url: str | None
     installer_size: int
     sums_url: str | None
+    sig_url: str | None = None  # SHA256SUMS.txt.sig: without it (or with a wrong one) nothing is installed
     published: str = ""     # the day it was published ("2026-10-24")
     notes: str = ""         # what's new, as written on its release page (shown as plain text only)
 
@@ -92,7 +106,7 @@ def parse_release(data: dict, repo: str) -> UpdateInfo:
         # (it's shown in Rakiza Core's messages and menus: only a plain version number like 1.10.0)
         raise UpdateError(tr("unexpected answer from GitHub"))
     repo = current_repo(data, repo)
-    installer = sums = None
+    installer = sums = sig = None
     for asset in data.get("assets") or []:
         name = str(asset.get("name") or "")
         url = asset.get("browser_download_url")
@@ -102,6 +116,8 @@ def parse_release(data: dict, repo: str) -> UpdateInfo:
             installer = asset
         elif name == SUMS_NAME:
             sums = asset
+        elif name == SIG_NAME:
+            sig = asset
     page = str(data.get("html_url") or "")
     if not page.startswith(f"https://github.com/{repo}/releases/"):  # (only ever the official release page)
         page = f"https://github.com/{repo}/releases/latest"
@@ -114,6 +130,7 @@ def parse_release(data: dict, repo: str) -> UpdateInfo:
         installer_url=installer["browser_download_url"] if installer else None,
         installer_size=int(installer.get("size") or 0) if installer else 0,
         sums_url=sums["browser_download_url"] if sums else None,
+        sig_url=sig["browser_download_url"] if sig else None,
         published=published if re.fullmatch(r"\d{4}-\d{2}-\d{2}", published) else "",
         notes=str(data.get("body") or "")[:MAX_TEXT],
     )
@@ -136,9 +153,9 @@ def check(repo: str, current: str, timeout: float = 15) -> UpdateInfo | None:
     except ValueError as e:
         raise UpdateError(tr("unexpected answer from GitHub")) from e
     info = parse_release(data, repo)
-    if not info.installer_url or not info.sums_url:
-        # Just published: GitHub is still building the installer (about 10 minutes). Saying
-        # "update available" now would only end in "this release has no installer".
+    if not info.installer_url or not info.sums_url or not info.sig_url:
+        # Not ready: its installer or its signature isn't there yet. Saying "update available" now would
+        # only end in "this release has no installer" or "it isn't signed".
         return None
     return info if is_newer(info.version, current) else None
 
@@ -151,6 +168,33 @@ def expected_hash(sums_text: str, name: str) -> str | None:
     return None
 
 
+def signed_by_us(data: bytes, sig_text: str, keys: dict[str, str] | None = None) -> bool:
+    """True only when sig_text (SHA256SUMS.txt.sig: its first line SIG_HEADER, then "<key> <signature, base64>"
+    lines) holds a good signature of exactly these bytes, made with one of Rakiza Labs' keys."""
+    import base64
+    import binascii
+
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    keys = UPDATE_KEYS if keys is None else keys
+    lines = [line.strip() for line in sig_text.splitlines() if line.strip()]
+    if len(lines) < 2 or lines[0] != SIG_HEADER:
+        return False
+    for line in lines[1:]:
+        parts = line.split(None, 1)
+        modulus = keys.get(parts[0]) if len(parts) == 2 else None
+        if not modulus or not re.fullmatch(r"[A-Za-z0-9+/]{500,}={0,2}", modulus):
+            continue
+        try:
+            key = rsa.RSAPublicNumbers(65537, int.from_bytes(base64.b64decode(modulus), "big")).public_key()
+            key.verify(base64.b64decode(parts[1], validate=True), data, padding.PKCS1v15(), hashes.SHA256())
+            return True
+        except (InvalidSignature, ValueError, binascii.Error):
+            continue
+    return False
+
+
 def download(info: UpdateInfo, current: str, progress: Callable[[float], None] | None = None,
              cancel: threading.Event | None = None, timeout: float = 30) -> Path:
     """Downloads and verifies the installer. Returns its path in the temp folder."""
@@ -158,15 +202,23 @@ def download(info: UpdateInfo, current: str, progress: Callable[[float], None] |
         raise UpdateError(tr("this release has no installer"))
     if not info.sums_url:
         raise UpdateError(tr("this release has no checksum file, so it can't be verified"))
+    if not info.sig_url:
+        raise UpdateError(tr("this release isn't signed by Rakiza Labs, so it wasn't installed"))
     progress = progress or (lambda f: None)
     cancel = cancel or threading.Event()
     ua = f"RakizaCore/{current}"
 
     try:
         with _request(info.sums_url, ua, timeout) as resp:
-            want = expected_hash(resp.read(1_000_000).decode("utf-8", "replace"), info.installer_name)
+            sums = resp.read(1_000_000)
+        with _request(info.sig_url, ua, timeout) as resp:
+            sig = resp.read(100_000).decode("ascii", "replace")
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         raise UpdateError(tr("the download failed. Check your internet connection")) from e
+    # (the very bytes whose signature is checked are the ones the installer's SHA-256 is read from)
+    if not signed_by_us(sums, sig):
+        raise UpdateError(tr("this release isn't signed by Rakiza Labs, so it wasn't installed"))
+    want = expected_hash(sums.decode("utf-8", "replace"), info.installer_name)
     if not want:
         raise UpdateError(tr("the installer isn't listed in the checksum file"))
 

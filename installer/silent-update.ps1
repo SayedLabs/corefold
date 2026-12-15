@@ -7,7 +7,9 @@
 # Started that way (-Mode Update), the script trusts nothing the person's programs can touch:
 # - it asks GitHub itself for the newest release (over HTTPS, the certificate checked) and downloads the installer
 #   and SHA256SUMS.txt itself, into {app}\_update (only administrators and Windows can write there);
-# - it checks the installer's SHA-256 on that copy, and runs exactly that copy;
+# - it checks that SHA256SUMS.txt is signed with one of Rakiza Labs' own keys (below): their private halves are kept
+#   on the owner's PC, never on GitHub, so a release someone else put there (even with the GitHub account) is refused;
+# - it checks the installer's SHA-256 on that copy against that signed list, and runs exactly that copy;
 # - only a version newer than the one installed, only from this repository's own release downloads;
 # - it runs as SYSTEM, so nothing from the person's own environment (variables, profile, modules) reaches it;
 # - Rakiza Core only reads what it writes (status.txt): it gives this script nothing.
@@ -15,9 +17,10 @@
 # running for, as that person, never with administrator rights.
 #
 # -Mode Unregister (the uninstaller): removes the task.
+# -Mode Library: does nothing (scripts\silentupdatetest.py loads the functions to try them on their own).
 
 param(
-    [ValidateSet("Update", "Register", "Unregister")][string]$Mode = "Update",
+    [ValidateSet("Update", "Register", "Unregister", "Library")][string]$Mode = "Update",
     [string]$Repo = ""
 )
 
@@ -40,6 +43,17 @@ $StartSddl = "D:P(A;;FA;;;SY)(A;;FA;;;BA)"
 # who had Rakiza Core running when it closed for the update (their SIDs): it's started again for them
 $script:People = @{}
 $SetupName = '^RakizaCore-Setup-(\d{1,4}(\.\d{1,6}){1,3})\.exe$'
+
+# Rakiza Labs' keys (RSA 3072, the public halves: the modulus, exponent 65537). An update is installed only when its
+# SHA256SUMS.txt.sig holds a signature of its SHA256SUMS.txt (PKCS#1 v1.5, SHA-256) made with one of them. "main"
+# signs every release on the owner's PC (scripts\release-key.ps1); "spare" is kept away from it, for when "main" is
+# lost. The same keys as UPDATE_KEYS in corefold\updater.py (tests\test_update_signature.py checks they match).
+$UpdateKeys = @{
+    "main" = "@MAIN@"
+    "spare" = "@SPARE@"
+}
+$SigName = "SHA256SUMS.txt.sig"
+$SigHeader = "Rakiza Core signature 1"
 
 function Esc([string]$s) { [Security.SecurityElement]::Escape($s) }
 
@@ -162,6 +176,48 @@ function HttpGet([string]$url, [int]$timeoutMs = 30000) {
     }
 }
 
+function GetBytes([string]$url, [int]$limit = 1000000) {
+    $resp = HttpGet $url
+    try {
+        $in = $resp.GetResponseStream()
+        $mem = New-Object IO.MemoryStream
+        $buf = New-Object byte[] 65536
+        while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+            if ($mem.Length + $n -gt $limit) { throw "the checksums are bigger than they can be" }
+            $mem.Write($buf, 0, $n)
+        }
+        , $mem.ToArray()
+    } finally { $resp.Close() }
+}
+
+function NewRsa {
+    # (Windows' own RSA; elsewhere, where the tests may run it, .NET's)
+    try { New-Object Security.Cryptography.RSACng } catch { [Security.Cryptography.RSA]::Create() }
+}
+
+# True only when $sig (the text of SHA256SUMS.txt.sig: its first line $SigHeader, then "<key> <signature, base64>"
+# lines) holds a good signature of exactly these bytes, made with one of $UpdateKeys
+function SignedByUs([byte[]]$data, [string]$sig) {
+    $lines = @($sig -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($lines.Count -lt 2 -or $lines[0] -cne $SigHeader) { return $false }
+    foreach ($line in $lines[1..($lines.Count - 1)]) {
+        $id, $b64 = $line -split "\s+", 2
+        if (-not $b64 -or -not $UpdateKeys.ContainsKey($id) -or $UpdateKeys[$id] -notmatch '^[A-Za-z0-9+/]{500,}={0,2}$') { continue }
+        try {
+            $p = New-Object Security.Cryptography.RSAParameters
+            $p.Modulus = [Convert]::FromBase64String($UpdateKeys[$id])
+            $p.Exponent = [byte[]](1, 0, 1)
+            $rsa = NewRsa
+            try {
+                $rsa.ImportParameters($p)
+                if ($rsa.VerifyData($data, [Convert]::FromBase64String($b64), [Security.Cryptography.HashAlgorithmName]::SHA256,
+                                    [Security.Cryptography.RSASignaturePadding]::Pkcs1)) { return $true }
+            } finally { $rsa.Dispose() }
+        } catch { }
+    }
+    $false
+}
+
 function GetText([string]$url) {
     $resp = HttpGet $url
     try {
@@ -276,18 +332,26 @@ function Update {
     $here = $Repo
     if ([string]$release.html_url -match '^https://github\.com/([\w.-]+/[\w.-]+)/releases/') { $here = $Matches[1] }
     $prefix = "https://github.com/$here/releases/download/"
-    $setup = $null; $sums = $null
+    $setup = $null; $sums = $null; $signed = $null
     foreach ($a in @($release.assets)) {
         $url = [string]$a.browser_download_url
         if (-not $url.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { continue }
         $m = [regex]::Match([string]$a.name, $SetupName)
         if ($m.Success -and (VersionOf $m.Groups[1].Value) -eq (VersionOf $tag)) { $setup = $a }
         elseif ([string]$a.name -eq "SHA256SUMS.txt") { $sums = $a }
+        elseif ([string]$a.name -eq $SigName) { $signed = $a }
     }
     if ($null -eq $setup -or $null -eq $sums) { throw "the release has no installer or checksums yet" }
+    if ($null -eq $signed) { throw "the release isn't signed (yet)" }
+    # (the very bytes whose signature is checked are the ones read: nothing is downloaded twice)
+    $list = GetBytes ([string]$sums.browser_download_url)
+    if (-not (SignedByUs $list (GetText ([string]$signed.browser_download_url)))) {
+        throw "the release isn't signed with Rakiza Labs' key: not installed"
+    }
+    Log "the checksums are signed with Rakiza Labs' key"
     $name = [string]$setup.name
     $want = $null
-    foreach ($line in (GetText ([string]$sums.browser_download_url)) -split "`n") {
+    foreach ($line in [Text.Encoding]::UTF8.GetString($list) -split "`n") {
         $parts = $line.Trim() -split "\s+"
         if ($parts.Count -ge 2 -and $parts[-1].TrimStart("*") -eq $name -and $parts[0] -match '^[0-9a-fA-F]{64}$') {
             $want = $parts[0].ToLowerInvariant()
@@ -342,6 +406,7 @@ function Update {
 switch ($Mode) {
     "Register" { Register }
     "Unregister" { Unregister }
+    "Library" { }
     "Update" {
         try { Update }
         catch {

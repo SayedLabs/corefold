@@ -11,16 +11,40 @@ saying so.
    `corefold/__init__.py`, run `python scripts/build_site.py` (the website's What's new), and merge into `main`.
 2. Here, open **Actions → Build Rakiza Core → Run workflow**, type the version (`2.3.0`) and click
    **Run workflow**. It runs every release check, then builds and tests the installer: about 40 minutes.
-3. In the public repository, open **Releases**. The new version is there as a **Draft**, with the
-   installer, the portable zip, `SHA256SUMS.txt`, the copy for old versions, FFmpeg's source code and
-   What's new in English and Arabic. Check it, then click **Edit → Publish release**. From that moment
-   every copy can update to it.
-4. Then run **Actions → Automatic update** here: a real older copy updates itself to it.
+3. On the owner's PC, in this repository's folder (with `gh` signed in), sign it:
+   `powershell -ExecutionPolicy Bypass -File scripts\release-key.ps1 -Sign 2.3.0`.
+   It downloads the draft, checks every file against `SHA256SUMS.txt`, signs that list with the release
+   key and adds `SHA256SUMS.txt.sig` to the draft (see *The release key* below).
+4. In the public repository, open **Releases**. The new version is there as a **Draft**, with the
+   installer, the portable zip, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig`, the copy for old versions,
+   FFmpeg's source code and What's new in English and Arabic. Check it, then click
+   **Edit → Publish release**. From that moment every copy can update to it.
+5. Then run **Actions → Automatic update** here: a real older copy updates itself to it.
+
+Published without `SHA256SUMS.txt.sig`, nothing breaks: copies from 2.5.0 on just don't offer it (and their
+update task refuses it) until the signature is added; sign it then. Copies up to 2.4.0 don't look for it.
 
 Leave a draft unpublished, or delete it, and nothing happens: no copy sees drafts.
 
 Run the workflow without a version for a test build: the files are on the run's page, under
 *Artifacts*, and nothing is published.
+
+## The release key
+Every copy from 2.5.0 on installs an update only when its `SHA256SUMS.txt` is signed with one of Rakiza
+Labs' two keys (their public halves are written in `installer/silent-update.ps1` and
+`corefold/updater.py`). The private halves are never on GitHub, not even as an Actions secret: someone who
+got into the GitHub account could then put a release up, but not sign it, so no copy would install it.
+- **main**: on the owner's PC only, in `%LOCALAPPDATA%\Rakiza Labs\release-key`, locked to that Windows
+  account. `scripts\release-key.ps1 -Sign <version>` uses it.
+- **spare**: a file locked with a password, kept off that PC (a USB stick, a password manager), the password
+  in the password manager. It's for when the main key is lost (a new PC, Windows reinstalled):
+  `scripts\release-key.ps1 -Sign <version> -Spare <the file>`.
+- Both were made once with `scripts\release-key.ps1 -Make`, which never replaces a key that's there.
+- Main key lost (or stolen): sign the next release with the spare key, run `-Make` on the PC for a new
+  main key (move the old `main.key` and `main.pub` away first), and put its public half in the two files in
+  place of the old one, in that same release.
+- Both lost: no update can move copies to new keys. People then download the new version from the
+  website once (it installs over theirs, settings kept).
 
 ## The website and the public README
 `docs/` (the website and privacy policy), `README.md`, `PRIVACY.md`, `LICENSE`, `EULA.txt`,

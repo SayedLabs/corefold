@@ -607,6 +607,7 @@ STRINGS: dict[str, str] = {
     "unexpected answer from GitHub": "réponse inattendue de GitHub",
     "this release has no installer": "cette version n'a pas d'installateur",
     "this release has no checksum file, so it can't be verified": "cette version n'a pas de fichier de somme de contrôle, elle ne peut donc pas être vérifiée",
+    "this release isn't signed by Rakiza Labs, so it wasn't installed": "cette version n'est pas signée par Rakiza Labs, elle n'a donc pas été installée",
     "the download failed. Check your internet connection": "le téléchargement a échoué. Vérifiez votre connexion internet",
     "the installer isn't listed in the checksum file": "l'installateur ne figure pas dans le fichier de somme de contrôle",
     "the download was damaged (checksum mismatch). Try again later": "le téléchargement est endommagé (somme de contrôle différente). Réessayez plus tard",

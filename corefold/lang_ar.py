@@ -449,6 +449,7 @@ STRINGS: dict[str, str] = {
     "unexpected answer from GitHub": "رد غير متوقع من GitHub",
     "this release has no installer": "هذا الإصدار لا يحتوي على برنامج تثبيت",
     "this release has no checksum file, so it can't be verified": "هذا الإصدار لا يحتوي على ملف التحقق، لذا لا يمكن التأكد من سلامته",
+    "this release isn't signed by Rakiza Labs, so it wasn't installed": "هذا الإصدار غير موقَّع من ركيزة لابز، لذا لم يُثبَّت",
     "the installer isn't listed in the checksum file": "برنامج التثبيت غير مدرج في ملف التحقق",
     "the download was damaged (checksum mismatch). Try again later": "التنزيل تالف (رمز التحقق غير مطابق). حاول مرة أخرى لاحقًا",
     "the download failed. Check your internet connection": "فشل التنزيل. تحقق من اتصالك بالإنترنت",

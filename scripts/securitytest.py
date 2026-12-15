@@ -678,9 +678,17 @@ def update_task_script():
     check(update.index("(Sha256 $file) -ne $want") < update.index("$psi.FileName = $file"),
           "…checks the SHA-256 of that very copy before running it")
     check("api.github.com/repos/$Repo/releases/latest" in update
-          and "GetText ([string]$sums.browser_download_url)" in update
+          and "$list = GetBytes ([string]$sums.browser_download_url)" in update
           and "StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)" in update,
           "…gets the checksum from GitHub itself, only from this repository's own release downloads")
+    check('if ($null -eq $signed) { throw' in update
+          and update.index("SignedByUs $list") < update.index("[Text.Encoding]::UTF8.GetString($list)")
+          < update.index("Download ([string]$setup.browser_download_url)"),
+          "…and installs nothing unless that very checksum list is signed with Rakiza Labs' key "
+          "(checked before anything is read from it or downloaded)")
+    keys = re.search(r"\$UpdateKeys = @\{(.*?)\n\}", code, re.S)
+    check(bool(keys) and set(re.findall(r'"(\w+)" = "', keys.group(1))) == {"main", "spare"},
+          "…the keys it accepts are written in the script itself (in Program Files), nowhere a person can change")
     check("(VersionOf $tag) -le (VersionOf $installed)" in update, "…and only installs a version newer than the one there")
     check('Source: "silent-update.ps1"; DestDir: "{app}\\_next"' in iss and "UpdateTask('Unregister')" in iss,
           "the installer puts the script next to Rakiza Core (in Program Files) and the uninstaller removes the task")

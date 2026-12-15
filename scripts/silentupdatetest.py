@@ -6,8 +6,12 @@ dist\\release and checks the update task it adds (installer\\silent-update.ps1):
   nobody else may change it (its security descriptor);
 - started, it asks GitHub itself and says so in _update\\status.txt; it refuses anything not newer than what's
   installed;
-- when the newest release on GitHub has a Rakiza Core installer: it downloads it, checks its SHA-256, installs it
-  once Rakiza Core has closed, and starts Rakiza Core again as the person (not as SYSTEM, in their own session);
+- it installs nothing whose SHA256SUMS.txt isn't signed with one of Rakiza Labs' keys (no signature, another key);
+  with a good signature (a key made for this test, the way scripts\release-key.ps1 makes them) it installs this very
+  build, through the task's own code (loaded with -Mode Library, only GitHub's answers served from here);
+- when the newest release on GitHub has a Rakiza Core installer: it refuses it while it isn't signed; signed, it
+  downloads it, checks its SHA-256, installs it once Rakiza Core has closed, and starts Rakiza Core again as the
+  person (not as SYSTEM, in their own session);
 - uninstalling removes the task.
 
 Only for a throwaway Windows PC (GitHub's): it installs and removes Rakiza Core and changes what Windows says is
@@ -17,6 +21,7 @@ Prints one line per check, then "silentupdatetest: N problem(s)".
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -66,9 +71,9 @@ def _ps_env(**env) -> dict:
     return {**{k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}, **env}
 
 
-def ps(script: str, **env) -> str:
+def ps(script: str, timeout: float = 120, **env) -> str:
     r = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", timeout=120, env=_ps_env(**env))
+                       text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_ps_env(**env))
     if r.stderr.strip():
         note("powershell: " + r.stderr.strip()[:500])
     return r.stdout.strip()
@@ -195,7 +200,6 @@ if task:
     args = str(task.get("args", ""))
     check(f'-File "{SCRIPT}"'.lower() in args.lower() and "-Mode Update" in args and "-NoProfile" in args,
           "…with exactly the installed script, in update mode, without any profile")
-    import re
     sddl = str(task.get("sddl", ""))
     aces = re.findall(r"\(([^)]*)\)", sddl.split("S:")[0])
     loose = []
@@ -263,8 +267,18 @@ except Exception as e:  # noqa: BLE001
     note(f"couldn't ask GitHub for the newest release: {e}")
 tag = str(latest.get("tag_name", "")).lstrip("vV")
 has_setup = any(str(a.get("name", "")) == f"RakizaCore-Setup-{tag}.exe" for a in latest.get("assets") or [])
+signed = any(str(a.get("name", "")) == "SHA256SUMS.txt.sig" for a in latest.get("assets") or [])
 if not has_setup:
     note(f"the newest release ({tag or '?'}) has no RakizaCore-Setup installer yet: the real update isn't tried")
+elif not signed:
+    # (releases from before the signatures came: the copies people have install them, this one mustn't)
+    set_installed_version("0.0.1")
+    t0 = run_task()
+    said = wait_status(t0, lambda s: s.startswith(("failed", "done")), 300)
+    save_logs("2-unsigned")
+    check(said.startswith("failed the release isn't signed"),
+          f"it refuses the newest release on GitHub ({tag}): it isn't signed ({said})")
+    check(not any(WORK.glob("*.exe")), "…and downloads nothing")
 else:
     set_installed_version("0.0.1")
     subprocess.Popen([str(EXE), "--background"])
@@ -292,6 +306,70 @@ else:
     log = (WORK / "update.log").read_text("utf-8", "replace") if (WORK / "update.log").exists() else ""
     check("verified RakizaCore-Setup-" in log, "it checked the installer's SHA-256 before running it")
     check(not any(WORK.glob("*.exe")), "…and deleted the installer afterwards")
+
+# ---- signed or not: the task's own code, with GitHub's answers served from here and a key made for this test
+def offline_update(case: str) -> str:
+    """Runs the task's Update (the installed script, loaded with -Mode Library) with GitHub's answers served from
+    here: a release of this very build, its SHA256SUMS.txt signed with a test key ("good"), with another key
+    ("other"), or not signed ("none"). Returns what it said in status.txt."""
+    import hashlib
+    import shutil
+    version = re.match(r"RakizaCore-Setup-(\d+\.\d+\.\d+)", SETUP.name).group(1)
+    serve = OUT / "serve"
+    shutil.rmtree(serve, ignore_errors=True)
+    serve.mkdir()
+    name = f"RakizaCore-Setup-{version}.exe"
+    shutil.copy(SETUP, serve / name)
+    digest = hashlib.sha256((serve / name).read_bytes()).hexdigest()
+    (serve / "SHA256SUMS.txt").write_bytes(f"{digest}  {name}\n".encode("ascii"))
+    base = f"https://github.com/{REPO}/releases/download/v{version}/"
+    assets = [{"name": n, "browser_download_url": base + n, "size": (serve / n).stat().st_size}
+              for n in (name, "SHA256SUMS.txt")]
+    if case != "none":
+        assets.append({"name": "SHA256SUMS.txt.sig", "browser_download_url": base + "SHA256SUMS.txt.sig", "size": 600})
+    release = {"tag_name": f"v{version}", "html_url": f"https://github.com/{REPO}/releases/tag/v{version}",
+               "assets": assets}
+    (serve / "release.json").write_text(json.dumps(release), "utf-8")
+    signer = Path(__file__).resolve().parent / "release-key.ps1"
+    t0 = time.time()
+    ps(rf"""
+. '{signer}' -Library
+$xml = NewKeyXml
+$other = NewKeyXml
+$signWith = if ($env:CF_CASE -eq 'other') {{ $other }} else {{ $xml }}
+$sums = [IO.File]::ReadAllBytes('{serve}\SHA256SUMS.txt')
+[IO.File]::WriteAllText('{serve}\SHA256SUMS.txt.sig', (SigText 'main' (SignBytes $signWith $sums)))
+$mod = ModulusOf $xml
+. '{SCRIPT}' -Mode Library -Repo '{REPO}'
+$UpdateKeys = @{{ main = $mod }}
+function Served([string]$url) {{ [IO.Path]::Combine('{serve}', [IO.Path]::GetFileName($url)) }}
+function GetText([string]$url) {{
+    if ($url -like 'https://api.github.com/*') {{ return [IO.File]::ReadAllText('{serve}\release.json') }}
+    [IO.File]::ReadAllText((Served $url))
+}}
+function GetBytes([string]$url, [int]$limit = 1000000) {{ , [IO.File]::ReadAllBytes((Served $url)) }}
+function Download([string]$url, [string]$dest, [long]$size) {{ [IO.File]::Copy((Served $url), $dest) }}
+try {{ Update }} catch {{ Say ("failed " + ($_.Exception.Message -replace "[\r\n]+", " ")) }}
+""", timeout=900, CF_CASE=case)
+    save_logs(f"3-offline-{case}")
+    return wait_status(t0, lambda s: s.startswith(("failed", "done")), 5)
+
+
+stop_app()
+set_installed_version("0.0.0.1")
+said = offline_update("none")
+check(said == "failed the release isn't signed (yet)", f"it refuses a release without SHA256SUMS.txt.sig ({said})")
+said = offline_update("other")
+check(said == "failed the release isn't signed with Rakiza Labs' key: not installed",
+      f"it refuses a release signed with another key ({said})")
+check(not any(WORK.glob("*.exe")) and installed_version() == "0.0.0.1", "…and downloads and installs nothing")
+said = offline_update("good")
+log = (WORK / "update.log").read_text("utf-8", "replace") if (WORK / "update.log").exists() else ""
+check(said == "done 0" and "signed with Rakiza Labs' key" in log,
+      f"signed with the key it knows, it checks the installer against the signed list and installs it ({said})")
+built = re.match(r"RakizaCore-Setup-(.+)\.exe", SETUP.name).group(1)
+check(installed_version() == built, f"…and Windows says {built} is installed ({installed_version()})")
+stop_app()
 
 # ---- (6) uninstalling removes the task
 stop_app()
