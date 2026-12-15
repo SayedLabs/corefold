@@ -35,9 +35,77 @@ IN_HAND = 2                   # batches handed to each helper before its answer 
 _HEAD = struct.Struct("<I")
 
 
-def helpers_for(cpus: int | None = None) -> int:
-    """How many helpers a look uses: half the processor threads (the other half keep the PC quick), 2 to 10."""
-    return max(2, min(10, (cpus or os.cpu_count() or 4) // 2))
+def helpers_for(cpus: int | None = None, root=None, spinning: bool | None = None,
+                on_battery: bool | None = None) -> int:
+    """How many helpers a look uses: half the processor threads (the other half keep the PC quick), 2 to 10.
+    A spinning disk (Windows says reading it has a seek penalty) gets one: its head jumping between folders
+    for many readers at once is slower than one reading in turn, and noisy. On battery, half as many."""
+    n = max(2, min(10, (cpus or os.cpu_count() or 4) // 2))
+    if spinning is None:
+        spinning = root is not None and spins(root)
+    if spinning:
+        return 1
+    if on_battery is None:
+        on_battery = running_on_battery()
+    return max(1, n // 2) if on_battery else n
+
+
+_spins: dict[str, bool] = {}
+
+
+def spins(root) -> bool:
+    """Whether the drive root is on is a spinning hard disk (not an SSD), as Windows tells it: the "seek penalty"
+    of the disk (no administrator needed). False when it can't say."""
+    if os.name != "nt":
+        return False
+    drive = os.path.splitdrive(os.path.abspath(str(root)))[0].rstrip("\\")
+    if len(drive) != 2 or drive[1] != ":":  # (a network share: not a disk of this PC's)
+        return False
+    key = drive.upper()
+    if key in _spins:
+        return _spins[key]
+    answer = False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateFileW.restype = wintypes.HANDLE
+        k32.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                                    wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+        k32.DeviceIoControl.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPVOID, wintypes.DWORD,
+                                        wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD),
+                                        wintypes.LPVOID)
+        k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = k32.CreateFileW(f"\\\\.\\{key}", 0, 3, None, 3, 0, None)  # (no access asked: only a question)
+        if handle and handle != wintypes.HANDLE(-1).value:
+            try:
+                query = (ctypes.c_uint32 * 3)(7, 0, 0)   # StorageDeviceSeekPenaltyProperty, PropertyStandardQuery
+                found = (ctypes.c_uint32 * 3)()          # version, size, incurs seek penalty
+                got = wintypes.DWORD()
+                if k32.DeviceIoControl(handle, 0x2D1400, query, ctypes.sizeof(query), found, ctypes.sizeof(found),
+                                       ctypes.byref(got), None) and got.value >= 9:
+                    answer = bool(found[2] & 0xFF)
+            finally:
+                k32.CloseHandle(handle)
+    except Exception:
+        log.info("couldn't ask whether %s is a spinning disk", key, exc_info=True)
+    _spins[key] = answer
+    return answer
+
+
+def running_on_battery() -> bool:
+    """A laptop that isn't plugged in (False on a PC without a battery, or when Windows can't say)."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        status = (ctypes.c_ubyte * 12)()  # SYSTEM_POWER_STATUS: AC line, battery flag, percent…
+        if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(status)):
+            return False
+        ac, flag = status[0], status[1]
+        return ac == 0 and not (flag & 128 or flag == 255)
+    except Exception:
+        return False
 
 
 # ----------------------------------------------------------------------------- the frames on the pipes
@@ -276,7 +344,7 @@ def scan(root: Path, cancel: threading.Event | None = None, progress=None, helpe
     was = gc.isenabled()
     gc.disable()
     try:
-        return _scan(root, cancel, progress, helpers or helpers_for(), low)
+        return _scan(root, cancel, progress, helpers or helpers_for(root=root), low)
     finally:
         if was:
             gc.enable()
@@ -361,7 +429,19 @@ def _scan(root: Path, cancel, progress, n: int, low: bool) -> space.Scan:
                             stats["putting"] += t2 - t1
                             stats["batches"] += 1
                     except Exception:
-                        log.warning("couldn't read %d folders", len(batch), exc_info=True)
+                        # (an answer that can't be used: those folders, and all inside them, would be missing from
+                        # the map without a word. They're read here instead, and so is the rest of this helper's
+                        # share: its extension numbers may no longer match)
+                        log.warning("a helper's answer for %d folders couldn't be used: read here instead",
+                                    len(batch), exc_info=True)
+                        helper.close(kill=True)
+                        try:
+                            parts = _unpack(read_folders([p for _f, p, _a in batch], dict(mine.keys),
+                                                         array("q", [a for _f, _p, a in batch])))
+                            if not (stop.is_set() or (cancel is not None and cancel.is_set())):
+                                _put(batch, parts, mine)
+                        except Exception:
+                            log.warning("couldn't read %d folders", len(batch), exc_info=True)
                 finally:
                     with count_lock:
                         left[0] -= len(batch)
