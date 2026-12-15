@@ -147,7 +147,7 @@ FAMILIES = [Family("convert", "converter", "Convert", "arrow_swap", "convert"),
             Family("rename", "rename", "Rename", "rename", "organize"),
             Family("organizer", "organizer", "Organize", "folder", "organize"),
             Family("unlock", "unlock", "Unlock", "lock_open", "protect"),
-            Family("check", "hash", "Verify", "shield_checkmark", "protect"),
+            Family("check", "hash", "Check", "shield_checkmark", "protect"),  # (the name it has everywhere else)
             Family("backup", "backup", "Backup", "arrow_upload", "organize")]
 FAMILY_BY_ID = {f.id: f for f in FAMILIES}
 FAMILY_OF_OWNER = {f.owner: f for f in FAMILIES}

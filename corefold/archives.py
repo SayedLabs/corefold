@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .i18n import tr
 from .core import ARCHIVE_EXT, NO_WINDOW, TAR_SUFFIXES, Cancelled, Ctx, Result, _cached, app_dir, bundled, \
-    find_program, is_link, human_size, new_folder, norm, pass_on_zone_mark, remove_file, run_with_progress, safe_name, \
+    find_program, is_link, human_size, long_path, new_folder, norm, pass_on_zone_mark, remove_file, run_with_progress, safe_name, \
     unique_path
 
 log = logging.getLogger("corefold")
@@ -872,7 +872,7 @@ def extract(src: Path, ctx: Ctx, mode: str = "smart") -> Result:
     name = safe_name(ctx.options.rename_base) or safe_name(archive_stem(src)) or "Extracted"
 
     _tidy_old_staging(base)
-    staging = new_folder(base, ".corefold-unpacking-")
+    staging = new_folder(base, ".rakiza-unpacking-")
     try:
         _hide(staging)
         dropped, unsafe = _extract_into(src, staging, ctx, password, members)
@@ -902,15 +902,15 @@ def extract(src: Path, ctx: Ctx, mode: str = "smart") -> Result:
         return Result([result], note=note)
     finally:
         if staging is not None and staging.exists():
-            shutil.rmtree(staging, ignore_errors=True)
+            shutil.rmtree(long_path(staging, always=True), ignore_errors=True)
 
 
 def _drop_links(folder: Path) -> int:
     """Links that came out of an archive (a symbolic link or junction can point anywhere on the PC) are
     taken out before anything is moved into place: only the link goes, never what it points at."""
-    from .core import is_link
     dropped = 0
-    for root, dirs, files in os.walk(folder):  # (os.walk doesn't go into links)
+    # (as a long path: a link deeper than Windows' old 260 characters would be passed over without a word)
+    for root, dirs, files in os.walk(long_path(folder, always=True)):  # (os.walk doesn't go into links)
         for name in dirs + files:
             path = Path(root) / name
             if is_link(path):
@@ -927,7 +927,7 @@ def _drop_links(folder: Path) -> int:
     return dropped
 
 
-_STAGING = re.compile(r"^\.corefold-unpacking-[a-z0-9_]{8}$")
+_STAGING = re.compile(r"^\.(?:rakiza|corefold)-unpacking-[a-z0-9_]{8}$")  # keep-name (left by old versions)
 
 
 def _tidy_old_staging(folder: Path):
@@ -1585,7 +1585,7 @@ def repair_archive(src: Path, ctx: Ctx) -> Result:
     base = ctx.folder_for(src)  # next to it, or the folder chosen for results (a CD or a locked folder: elsewhere)
     base.mkdir(parents=True, exist_ok=True)
     _tidy_old_staging(base)
-    stage = new_folder(base, ".corefold-unpacking-")
+    stage = new_folder(base, ".rakiza-unpacking-")
     try:
         _hide(stage)
         damaged = 0

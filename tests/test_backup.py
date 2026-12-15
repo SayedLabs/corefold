@@ -194,3 +194,107 @@ def test_a_file_now_only_in_the_cloud_keeps_its_copy(tmp_path, monkeypatch):
     s = backup.run(plan, now=1_800_003_600)
     assert s.kept_old == 0
     assert (backup.home(plan) / "OneDrive" / "b.txt").read_text() == "two"
+
+
+def test_a_copy_that_comes_out_a_different_size_is_refused(tmp_path, monkeypatch):
+    docs = tmp_path / "Docs"
+    _w(docs / "a.txt", "hello", 1_700_000_000)
+    plan = _plan(tmp_path, docs)
+    real = backup.shutil.copy2
+
+    def short_copy(src, dst, *a, **k):
+        real(src, dst, *a, **k)
+        with open(dst, "r+b") as f:
+            f.truncate(2)
+    monkeypatch.setattr(backup.shutil, "copy2", short_copy)
+    s = backup.run(plan, now=1_800_000_000)
+    assert s.copied == 0 and len(s.failed) == 1
+    assert not (backup.home(plan) / "Docs" / "a.txt").exists()
+    assert not list(backup.home(plan).rglob("*" + backup.PARTIAL))
+    backup.finished(plan, s)
+    assert plan.last_failed == 1 and plan.last_failed_paths == [str(docs / "a.txt")]
+
+
+def test_fat32_clock_change_doesnt_copy_everything_again(tmp_path, monkeypatch):
+    docs = tmp_path / "Docs"
+    _w(docs / "a.txt", "1", 1_700_000_000)
+    plan = _plan(tmp_path, docs)
+    backup.run(plan, now=1_800_000_000)
+    copy = backup.home(plan) / "Docs" / "a.txt"
+    os.utime(copy, (1_700_003_600, 1_700_003_600))  # (the clocks went back: an hour off on FAT)
+    monkeypatch.setattr(backup, "keeps_local_time", lambda _d: True)
+    assert backup.run(plan, now=1_800_000_100).copied == 0
+    monkeypatch.setattr(backup, "keeps_local_time", lambda _d: False)
+    assert backup.run(plan, now=1_800_000_200).copied == 1  # (NTFS: an hour off is a real change)
+
+
+def test_check_every_copy_fixes_one_that_doesnt_match(tmp_path):
+    docs = tmp_path / "Docs"
+    _w(docs / "a.txt", "good text", 1_700_000_000)
+    _w(docs / "b.txt", "fine", 1_700_000_000)
+    plan = _plan(tmp_path, docs)
+    backup.run(plan, now=1_800_000_000)
+    copy = backup.home(plan) / "Docs" / "a.txt"
+    _w(copy, "bad! text", 1_700_000_000)  # (same size and time, other bytes: a failing drive)
+    done = backup.check_copies(plan)
+    assert done.files == 2 and done.fixed == 1 and not done.failed and plan.last_check
+    assert copy.read_text() == "good text"
+
+
+def test_put_back_where_they_were_never_replaces_a_file(tmp_path):
+    docs = tmp_path / "PC" / "Documents"
+    _w(docs / "a.txt", "one", 1_700_000_000)
+    _w(docs / "sub" / "b.txt", "two", 1_700_000_000)
+    _w(docs / "c.txt", "three", 1_700_000_000)
+    plan = _plan(tmp_path, docs)
+    backup.run(plan, now=1_800_000_000)
+    (docs / "sub" / "b.txt").unlink()           # deleted on the PC
+    _w(docs / "c.txt", "three, changed")        # changed since
+    root = backup.home(plan) / "Documents"
+    done = backup.restore(plan, [root])
+    assert done.files == 2 and done.skipped == 1 and done.side_by_side == 1 and not done.failed
+    assert (docs / "sub" / "b.txt").read_text() == "two"
+    assert (docs / "c.txt").read_text() == "three, changed"
+    assert (docs / "c (from backup).txt").read_text() == "three"
+    # one file, from Older versions, into another folder
+    _w(docs / "a.txt", "one, v2", 1_750_000_000)
+    backup.run(plan, now=1_800_003_600)
+    (old,) = backup.versions(plan)
+    assert backup.original_of(plan, old / "Documents" / "a.txt") == docs / "a.txt"
+    elsewhere = tmp_path / "Restored"
+    elsewhere.mkdir()
+    done = backup.restore(plan, [old / "Documents" / "a.txt"], to=elsewhere)
+    assert done.files == 1 and (elsewhere / "a.txt").read_text() == "one"
+    assert backup.original_of(plan, tmp_path / "elsewhere.txt") is None
+
+
+def test_long_paths_get_the_long_path_prefix_on_windows():
+    from corefold.core import long_path, short_path
+    deep = "C:\\Users\\me\\" + "a folder with a long name\\" * 12 + "file.txt"
+    assert len(deep) > 300
+    assert long_path(deep, nt=True) == "\\\\?\\" + deep and short_path(long_path(deep, nt=True)) == deep
+    assert long_path("C:/short/path.txt", nt=True) == "C:/short/path.txt"
+    share = "\\\\server\\share\\" + "x" * 250
+    assert long_path(share, nt=True).startswith("\\\\?\\UNC\\server\\share\\")
+    assert long_path(deep.replace("\\", "/"), nt=True) == "\\\\?\\" + deep  # (no "/" after \\?\)
+    assert long_path(deep, nt=False) == deep
+
+
+def test_a_file_deeper_than_260_characters_is_backed_up_and_put_back(tmp_path):
+    docs = tmp_path / "Docs"
+    deep = docs
+    while len(str(deep)) < 300:
+        deep = deep / "a folder with quite a long name"
+    target = deep / "deep file.txt"
+    from corefold.core import long_path
+    os.makedirs(long_path(deep), exist_ok=True)
+    with open(long_path(target), "w") as f:
+        f.write("deep")
+    plan = _plan(tmp_path, docs)
+    s = backup.run(plan, now=1_800_000_000)
+    assert s.copied == 1 and not s.failed, s.failed
+    os.remove(long_path(target))
+    done = backup.restore(plan, [backup.home(plan) / "Docs"])
+    assert done.files == 1 and not done.failed, done.failed
+    with open(long_path(target)) as f:
+        assert f.read() == "deep"

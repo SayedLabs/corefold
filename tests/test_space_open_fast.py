@@ -148,9 +148,14 @@ def test_a_map_kept_while_it_changes(tmp_path):
 # ---- the page: the map from last time at once, then the fresh one in its place
 
 @pytest.fixture
-def page(qtbot):
+def page(qtbot, monkeypatch):
     from corefold import app as A
+    from corefold import spacepage
     from corefold.spacepage import SpacePage
+    # (these maps are seconds old: as after a day away, they're looked through again as they open. Whether a new
+    # one is: tests/test_space_open_sense.py)
+    monkeypatch.setattr(spacepage, "FRESH_ENOUGH", 0)
+    monkeypatch.setattr(spacepage, "FRESH_ENOUGH_SLOW", 0)
     s = settings_mod.Settings.load()
     s.first_run = False
     s.tour_done = True

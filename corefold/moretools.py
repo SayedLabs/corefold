@@ -7,12 +7,12 @@ from __future__ import annotations
 import logging
 import os
 import re
-import uuid
 from pathlib import Path
 
 from .converters import (AUDIO_ARGS, Ctx, Result, category, colour_profile, flatten, is_animated, is_multipage,
                          keep_format, load_image, media_duration, norm, pdf_lock_state, probe, rgb_or_rgba, run_ffmpeg,
                          run_sound, safe_name, save_animated, save_image, save_pages, see_through, tr, unique_path)
+from . import renamesafe
 from .core import disk_full, remove_file
 
 log = logging.getLogger("corefold")
@@ -474,46 +474,31 @@ def rename_conflicts(pairs: list[tuple[Path, Path]]) -> list[Path]:
 
 
 def rename_files(files: list[Path], ctx: Ctx) -> Result:
+    # the names the page showed are the ones used (not worked out again: a file's size or date could have changed
+    # since, and with it the order); only if they aren't for these very files are they worked out here
+    shown = [(Path(o), Path(n)) for o, n in ctx.params.get("pairs") or []]
+    known = {os.path.normcase(str(f)) for f in files}
+    if shown and all(os.path.normcase(str(o)) in known for o, _ in shown):
+        pairs = shown
+    else:
+        pairs = new_names(files, ctx.params)
     # (compared as text: Windows paths are equal whatever the case, so "photo" → "Photo" would be dropped)
-    pairs = [(o, n) for o, n in new_names(files, ctx.params) if str(o) != str(n)]
+    pairs = [(o, n) for o, n in pairs if str(o) != str(n)]
     if not pairs:
         return Result(note=tr("The names stay the same"))
     if rename_conflicts(pairs):
         raise RuntimeError(tr("some new names are already used by other files"))
-    # in two steps through temporary names, so "a → b, b → c" can't trip over itself
-    temp, done = [], []
-    try:
-        for old, new in pairs:
-            t = old.with_name(f".corefold-rename-{uuid.uuid4().hex[:8]}")
-            old.rename(t)
-            temp.append((t, old, new))
-        for i, (t, old, new) in enumerate(temp):
-            t.rename(new)
-            done.append((new, old))
-            ctx.progress((i + 1) / len(temp))
-    except OSError:
-        # put everything back the way it was, then say what went wrong
-        for new, old in done:
-            try:
-                new.rename(old)
-            except OSError:
-                log.exception("couldn't put back %s", old)
-        for t, old, _ in temp:
-            if t.exists():
-                try:
-                    t.rename(old)
-                except OSError:
-                    log.exception("couldn't put back %s", old)
-        raise
+    # all or nothing, with a note kept until the end so a renaming cut short is put back (renamesafe.py)
+    done = renamesafe.rename_all(pairs, ctx.progress)
     return Result([n for n, _ in done], note=tr("Renamed {count} files", count=len(done)), undo=done)
 
 
 def undo_rename(done: list[tuple[Path, Path]]) -> int:
     """Gives files their old names back. Returns how many.
 
-    Like the renaming, in two steps through temporary names: "a → b, b → a" (two names swapped), "a → b, b → c"
-    and "photo → Photo" (on Windows "photo" is still there: it's the same file) all go back. A file whose old name
-    another file took since is left as it is."""
+    Like the renaming (renamesafe.py): "a → b, b → a" (two names swapped), "a → b, b → c" and "photo → Photo" (on
+    Windows "photo" is still there: it's the same file) all go back. A file whose old name another file took since
+    is left as it is, and so is one that can't be renamed now (open in another app): the others still go back."""
     key = lambda p: os.path.normcase(str(p))  # noqa: E731
     todo = [(new, old) for new, old in done if new.exists()]
     while True:  # (the old name must be free, or be one of the names that are going back too, or this file's own)
@@ -523,26 +508,19 @@ def undo_rename(done: list[tuple[Path, Path]]) -> int:
         if len(keep) == len(todo):
             break
         todo = keep
-    temp, back = [], 0
-    for new, old in todo:
-        t = new.with_name(f".corefold-rename-{uuid.uuid4().hex[:8]}")
+    if not todo:
+        return 0
+    try:
+        return len(renamesafe.rename_all(todo))
+    except OSError:
+        log.exception("couldn't undo the renaming in one go: one file at a time")
+    back = 0
+    for pair in todo:
         try:
-            new.rename(t)
-            temp.append((t, new, old))
-        except OSError:
-            log.exception("couldn't undo the rename of %s", new)
-    for t, new, old in temp:
-        try:
-            if os.path.lexists(old):
-                raise FileExistsError(old)
-            t.rename(old)
+            renamesafe.rename_all([pair])
             back += 1
         except OSError:
-            log.exception("couldn't undo the rename of %s", new)
-            try:
-                t.rename(new)
-            except OSError:
-                log.exception("couldn't put back %s", new)
+            log.exception("couldn't undo the rename of %s", pair[0])
     return back
 
 

@@ -130,7 +130,7 @@ def test_change_a_songs_details(tmp_path, ext):
     assert after["artist"] == "Someone"  # (left as it was)
     assert after["album"] == ""          # (an emptied box takes it away)
     assert _sound_hash(src) == before    # (the sound itself didn't change)
-    assert not list(tmp_path.glob(".*corefold-tags*"))
+    assert not list(tmp_path.glob(".*rakiza-tags*"))
 
 
 @needs_ffmpeg
@@ -142,14 +142,14 @@ def test_a_song_that_comes_out_shorter_is_left_as_it_was(tmp_path, monkeypatch):
 
     def shorter(path):
         info = dict(real(path))
-        if ".corefold-tags" in path.name:
+        if ".rakiza-tags" in path.name:
             info["duration"] = info["duration"] / 2
         return info
     monkeypatch.setattr(at, "probe", shorter)
     with pytest.raises(RuntimeError, match="shorter"):
         at.write_tags(src, _ctx(tmp_path, tags={"title": "New"}, numbers={}, cover=None))
     assert src.read_bytes() == before
-    assert not list(tmp_path.glob(".*corefold-tags*"))
+    assert not list(tmp_path.glob(".*rakiza-tags*"))
 
 
 @needs_ffmpeg

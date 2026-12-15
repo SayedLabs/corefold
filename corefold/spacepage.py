@@ -56,6 +56,18 @@ TYPE = Qt.UserRole + 3    # a "File types" row's type (".mp4", "" for files with
 LIVE_EVERY = 2000         # ms between two looks at what Windows said changed on the disk (while the map shows)
 LIVE_BATCH = 400          # folders read again at most per look (the rest wait for the next one)
 QUIET_AGAIN_AFTER = 5 * 60  # seconds: a map made again in the background (Windows lost count) at most this often
+FRESH_ENOUGH = 15 * 60    # seconds: a map kept from last time this new isn't looked through again on opening
+FRESH_ENOUGH_SLOW = 6 * 3600  # …on a spinning disk or on battery (a whole look costs minutes, noise and battery)
+
+
+def again_on_open(made: float, watching: bool, spinning: bool, on_battery: bool, now: float | None = None) -> bool:
+    """Whether the map from last time is looked through again as it opens. Not when it's new enough and Windows
+    tells Space what changes from here on (a look of the whole drive on every visit is minutes of a spinning disk's
+    noise, or of a laptop's battery); Look again always makes a fresh one."""
+    age = (time.time() if now is None else now) - (made or 0)
+    if not watching or age < 0:
+        return True
+    return age >= (FRESH_ENOUGH_SLOW if spinning or on_battery else FRESH_ENOUGH)
 FIND_WAIT = 220           # ms after the last key before a search runs
 
 
@@ -1587,6 +1599,7 @@ class SpacePage(QWidget):
             if result is None or os.path.normcase(str(result.root.path)) != os.path.normcase(str(space.Folder(
                     str(root)).path)):
                 return None
+            result.slow_disk = spacehelp.spins(root) or spacehelp.running_on_battery()
             return result
 
         def done(result):
@@ -1596,7 +1609,15 @@ class SpacePage(QWidget):
                 result.stale = True
                 self._scanned(result)
                 if self.kept.get(_key(root), [None])[0] is result:
-                    self._make_again_quietly(result, now=True)
+                    watching = result.watch is not None and result.watch.alive
+                    slow = bool(getattr(result, "slow_disk", False))
+                    if again_on_open(getattr(result, "made", 0), watching, slow, slow):
+                        self._make_again_quietly(result, now=True)
+                    else:  # (new enough, and followed from here on: no look of the whole drive this time)
+                        log.info("space: the map from last time is new enough, not looked through again")
+                        result.stale = False
+                        result.kept_from = getattr(result, "made", 0) or time.time()
+                        self._show_live()
                 return
             if isinstance(result, Exception):
                 log.warning("couldn't open the map kept from last time", exc_info=result)
@@ -1735,7 +1756,11 @@ class SpacePage(QWidget):
         elif on:
             dot = self.c.theme.accent.name()
             self.live_badge.setText(f"<span style='color:{dot}'>●</span>&nbsp;{html.escape(tr('Live'))}")
-            self.live_badge.setToolTip(self._live_tip)
+            tip = self._live_tip
+            if getattr(s, "kept_from", 0):
+                tip += "\n\n" + tr("This map is from {when}. What changed while Rakiza Core was closed isn't in it: "
+                                    "Look again makes a fresh one.", when=time_ago(s.kept_from))
+            self.live_badge.setToolTip(tip)
         else:
             self.live_badge.clear()
         self.live_badge.setVisible(on or stale)

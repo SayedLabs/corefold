@@ -1324,8 +1324,10 @@ def load_map(file: Path) -> Scan | None:
             lens = [int(x) for x in meta["parts"]]
             if len(lens) != 11 or min(lens) < 0 or sum(lens) > MAP_MAX_BYTES:
                 return None
-            body = zlib.decompress(f.read())
-        if len(body) != sum(lens):
+            # (never more than the header says: a damaged or doctored file can't make it unpack gigabytes first)
+            unpack = zlib.decompressobj()
+            body = unpack.decompress(f.read(), sum(lens) + 1)
+        if len(body) != sum(lens) or unpack.unconsumed_tail:
             return None
         cut, parts = 0, []
         for n in lens:

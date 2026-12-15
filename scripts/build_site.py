@@ -26,7 +26,7 @@ REPO = "https://github.com/" + (ROOT / "update-repo.txt").read_text(encoding="ut
 RELEASES = REPO + "/releases/latest"
 ALL_RELEASES = REPO + "/releases"
 ISSUES = REPO + "/issues/new"
-ASSET_V = "1"  # bump to make browsers fetch the stylesheet and scripts again
+ASSET_V = "2"  # bump to make browsers fetch the stylesheet and scripts again
 
 # ------------------------------------------------------------------------------------------------ icons
 # Small line icons drawn for this site (24 x 24, stroke = currentColor).
@@ -71,9 +71,10 @@ def icon(name: str, cls: str = "") -> str:
             f'stroke-linejoin="round" aria-hidden="true">{_I[name]}</svg>')
 
 
-MARK = ('<svg viewBox="0 0 96 96" aria-hidden="true"><g fill="currentColor"><rect x="22" y="16" width="15" height="50" rx="3"/>'
-        '<path d="M37 16H53A18 18 0 0 1 53 52H37V40H53A6 6 0 0 0 53 28H37Z"/><path d="M46 52H61L74 66H59Z"/></g>'
-        '<rect x="14" y="73" width="68" height="8" rx="4" fill="var(--gold)"/></svg>')
+def mark(r: str) -> str:
+    """The Rakiza Labs logo's tile («ركيزة» in Ruqaa script, gold dots), as on the app's icon."""
+    return (f'<img class="mark" src="{r}assets/img/rakiza-tile-64.png" srcset="{r}assets/img/rakiza-tile-128.png 2x" '
+            'width="34" height="34" alt="">')
 
 # ------------------------------------------------------------------------------------------------ text
 # Each entry: (English, Arabic). Arabic is plain Modern Standard Arabic, like the app.
@@ -197,7 +198,7 @@ def head(lang: str, key: str, title: str, desc: str, extra_head: str = "") -> st
 <meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0F0D" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="{r}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{r}favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="{r}icon.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="{r}apple-touch-icon.png">
 <link rel="preload" href="{r}assets/fonts/readex-pro-{'arabic' if lang == 'ar' else 'latin'}-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -221,7 +222,7 @@ def header(lang: str, key: str) -> str:
 <a class="skip" href="#main">{esc(t('skip', lang))}</a>
 <header class="site-head">
   <div class="wrap head-row">
-    <a class="brand" href="{link(key, lang, 'home')}" aria-label="{esc(t('labs', lang))}">{MARK}{brand_word}</a>
+    <a class="brand" href="{link(key, lang, 'home')}" aria-label="{esc(t('labs', lang))}">{mark(rel(key, lang))}{brand_word}</a>
     <nav class="nav" id="site-nav" aria-label="{esc(t('nav_products', lang))}">
       {nav('core', t('nav_core', lang))}
       {nav('onair', t('nav_onair', lang))}
@@ -247,7 +248,7 @@ def footer(lang: str, key: str) -> str:
   <div class="wrap">
     <div class="foot-grid">
       <div class="about">
-        <a class="brand" href="{link(key, lang, 'home')}" aria-label="{esc(t('labs', lang))}">{MARK}{'<span class="word"><b>ركيزة</b><small class="ltr">RAKIZA LABS</small></span>' if lang == 'ar' else '<span class="word"><b>Rakiza</b><small>LABS</small></span>'}</a>
+        <a class="brand" href="{link(key, lang, 'home')}" aria-label="{esc(t('labs', lang))}">{mark(rel(key, lang))}{'<span class="word"><b>ركيزة</b><small class="ltr">RAKIZA LABS</small></span>' if lang == 'ar' else '<span class="word"><b>Rakiza</b><small>LABS</small></span>'}</a>
         <p>{esc(t('foot_about', lang))}</p>
       </div>
       <div><h4>{esc(t('foot_products', lang))}</h4><ul>
@@ -865,7 +866,7 @@ def not_found() -> str:
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Page not found · Rakiza Labs</title>
 <meta name="robots" content="noindex">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="stylesheet" href="/assets/css/site.css?v={ASSET_V}">
 <script src="/assets/js/theme.js?v={ASSET_V}"></script>
 </head>

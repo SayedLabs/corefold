@@ -39,4 +39,4 @@ def test_a_held_file_sent_up_is_said_plainly(tmp_path):
         return real_open(path, *a, **kw)
     with mock.patch("builtins.open", side_effect=held), pytest.raises(cloud.CloudError):
         cloud.upload_tree(c, src, None)
-    assert not any(p.name.endswith(".corefold-part") for p in root.iterdir())
+    assert not any(p.name.endswith((".rakiza-part", ".corefold-part")) for p in root.iterdir())

@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 from .cloud import FOLDER, Account, Client, CloudError, Entry
+from .core import PART_SUFFIX, PART_SUFFIXES
 
 ADDED_FILE = FOLDER / "folders.json"   # cloud folders the person added by hand (only their places: nothing secret)
 _added_lock = threading.Lock()
@@ -274,7 +275,7 @@ def check_name(name: str):
 def _skipped(d: os.DirEntry) -> bool:
     from .core import is_link
     name = d.name
-    if name.startswith((".", "~$")) or name.lower() in SKIP or name.endswith(".corefold-part"):
+    if name.startswith((".", "~$")) or name.lower() in SKIP or name.endswith(PART_SUFFIXES):
         return True
     try:
         st = d.stat(follow_symlinks=False)  # (from the listing itself: no asking the disk again for each of 20,000)
@@ -339,7 +340,7 @@ class Local(Client):
             st = src.stat()
             size, done = st.st_size, 0
             # (copied under a passing name first: a copy cut short never looks like the whole file)
-            part = dst.with_name(dst.name + ".corefold-part")
+            part = dst.with_name(dst.name + PART_SUFFIX)
             try:
                 with open(src, "rb") as f, open(part, "xb") as g:
                     while True:

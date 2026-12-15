@@ -21,7 +21,8 @@ def _documents() -> Path:
 
 
 def _filter() -> str:
-    return tr("Rakiza Core settings") + f" (*{settings_backup.EXTENSION} *.json)"
+    olds = " ".join(f"*{e}" for e in settings_backup.OLD_EXTENSIONS)
+    return tr("Rakiza Core settings") + f" (*{settings_backup.EXTENSION} {olds} *.json)"
 
 
 def card(win) -> QWidget:
@@ -54,7 +55,7 @@ def save_file(win, path: Path | None = None) -> Path | None:
         if not chosen:
             return None
         path = Path(chosen)
-        if path.suffix.lower() not in (settings_backup.EXTENSION, ".json"):
+        if path.suffix.lower() not in (settings_backup.EXTENSION, *settings_backup.OLD_EXTENSIONS, ".json"):
             path = path.with_name(path.name + settings_backup.EXTENSION)
     try:
         settings_backup.export(win.c.settings, path, _startup_choice(win))

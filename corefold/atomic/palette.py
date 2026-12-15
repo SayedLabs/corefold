@@ -31,6 +31,7 @@ class Command:
     keywords: str = ""                      # more words it can be found by (hidden)
     hint: str = ""                          # a shortcut to show, like "Ctrl + K"
     listed: bool = True                     # shown before anything is typed (False: only found by typing)
+    later: bool = False                     # a tool resting, switched off or coming: after everything in use
     score: float = field(default=0.0, repr=False)
 
 
@@ -63,7 +64,10 @@ def score(query: str, cmd: Command) -> float:
             if i < len(part) or len(part) < 2:
                 return 0.0
             total += 1
-    return total - len(title) / 200
+    total -= len(title) / 200
+    # (a tool resting, off or still coming comes after any match that can be used now: typing "so" showed
+    # "Scan, coming back soon" first)
+    return total / 100 if cmd.later else total
 
 
 class _Rows(QStyledItemDelegate):

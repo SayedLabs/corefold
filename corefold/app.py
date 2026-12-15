@@ -1073,6 +1073,7 @@ class Controller(QObject):
         self._quick_tool()
         self._awake_tool()
         self._peek_tool()
+        self.finish_renames()
         self.keep_tidy()
         self.keep_clean()
         self.keep_backups()
@@ -1110,6 +1111,28 @@ class Controller(QObject):
                    "happen. Your PC stays on."), linger_ms=12000))
         s.shutdown_at = s.shutdown_planned = ""
         s.save()
+
+    def finish_renames(self):
+        """A renaming cut short last time (Rakiza Core closed, the power went, the drive was pulled out): its files
+        get their old names back, and it's said (renamesafe.py)."""
+        from . import renamesafe, work
+        try:
+            if not any(renamesafe.notes_folder().glob("rename-*.json")):
+                return
+        except OSError:
+            return
+
+        def done(result):
+            if isinstance(result, Exception):
+                log.warning("couldn't finish an unfinished renaming: %s", result)
+                return
+            back, _left = result
+            if back:
+                self.toast.notify(tr("File names put back"),
+                                  tr("A renaming didn't finish last time, so {count} files have their old names again.",
+                                     count=back), linger_ms=12000)
+        work.run(lambda _p: renamesafe.finish_unfinished(), lambda _: None, done, name="corefold-rename-finish",
+                 busy=True)
 
     def start_later(self, items: list | None = None):
         """Starts the programs put off until a minute after sign-in (Rakiza Core Startup), one by one."""
@@ -1249,6 +1272,70 @@ class Controller(QObject):
     def drive_backup_running(self) -> bool:
         return getattr(self, "_drive_backup_job", None) is not None
 
+    def drive_backup_kind(self) -> str:
+        """What the Backup page's work is doing: "backup", "restore" or "check"."""
+        return getattr(self, "_drive_backup_kind", "backup")
+
+    def run_backup_task(self, kind: str, items=None, to=None):
+        """Putting files back from the backup ("restore") or comparing every copy with its file ("check"), from
+        the Backup page: in the background, and never while a backup (or another of these) runs."""
+        import threading
+
+        from . import backup, work
+        from .backuppage import plan_of
+        if not all_tools.is_on(self.settings, "backup") or self.drive_backup_running():
+            return
+        plan = plan_of(self.settings)
+        self._drive_backup_cancel = cancel = threading.Event()
+        self._drive_backup_kind = kind
+
+        def go(progress):
+            step = lambda files, size, name: progress((files, size, name))  # noqa: E731
+            if kind == "check":
+                return backup.check_copies(plan, step, cancel)
+            return backup.restore(plan, list(items or []), to, step, cancel)
+        self._drive_backup_job = work.run(go, self._drive_backup_step,
+                                          lambda r, p=plan, k=kind: self._backup_task_done(p, k, r),
+                                          name="corefold-drive-restore", busy=kind == "restore")
+
+    def _backup_task_done(self, plan, kind: str, done):
+        from . import backup
+        from .backuppage import plan_of, save_plan
+        self._drive_backup_job = None
+        self._drive_backup_kind = "backup"
+        if isinstance(done, Exception):
+            log.warning("backup %s failed: %s", kind, done)
+            done = backup.Done(problem="Stopped")
+        log.info("backup %s: %d files (%s), %d side by side, %d skipped, %d fixed, %d failed, %s", kind, done.files,
+                 human_size(done.bytes), done.side_by_side, done.skipped, done.fixed, len(done.failed), done.problem)
+        if kind == "check" and plan.last_check:
+            fresh = plan_of(self.settings)
+            if fresh.id == plan.id:
+                fresh.last_check = plan.last_check
+                save_plan(self.settings, fresh)
+        page = self._drive_backup_page()
+        if page is not None:
+            page.backup_done()
+        if done.problem == "Stopped":
+            return
+        bits = []
+        if kind == "check":
+            title = tr("Every copy checked")
+            bits.append(tr("{count} copies compared with their files", count=f"{done.files:,}"))
+            if done.fixed:
+                bits.append(tr("{count} didn't match and were copied again", count=f"{done.fixed:,}"))
+        else:
+            title = tr("Files put back")
+            bits.append(tr("{count} files put back ({size})", count=f"{done.files:,}", size=human_size(done.bytes)))
+            if done.side_by_side:
+                bits.append(tr("{count} next to a different file that was there, as \"(from backup)\"",
+                               count=f"{done.side_by_side:,}"))
+            if done.skipped:
+                bits.append(tr("{count} were there already", count=f"{done.skipped:,}"))
+        if done.failed:
+            bits.append(tr("{count} couldn't be (in use, or Windows said no)", count=f"{len(done.failed):,}"))
+        self.toast.notify(title, ". ".join(bits) + ".", linger_ms=10000)
+
     def run_drive_backup(self, now: bool = False):
         """The backup, if its day has gone by and its drive is there (or now, when asked on its page)."""
         import threading
@@ -1266,6 +1353,7 @@ class Controller(QObject):
             return backup.run(plan, lambda files, size, name: progress((files, size, name)), cancel)
         self._drive_backup_job = work.run(go, self._drive_backup_step, lambda r, p=plan, n=now: self._drive_backed_up(
             p, r, n), name="corefold-drive-backup")
+        self._drive_backup_kind = "backup"
 
     def stop_drive_backup(self):
         cancel = getattr(self, "_drive_backup_cancel", None)
@@ -2481,7 +2569,7 @@ class Controller(QObject):
         win.activateWindow()
 
     # params that only make sense for the files they were chosen for (or are secret) aren't kept
-    NOT_REPEATED = {"password", "new_password", "pages", "passwords"}
+    NOT_REPEATED = {"password", "new_password", "pages", "passwords", "pairs"}
 
     def remember_action(self, tool: Tool, params: dict, rename: dict):
         if tool.key.startswith("pdftool:"):  # (Rakiza Core PDF's page: "Do it again" stays the Converter's)
@@ -3273,6 +3361,11 @@ def main() -> int:
     icon_path = resource("assets", "icon.png")
     if icon_path.exists():
         icon = QIcon(str(icon_path))
+        # (the logo's own small pictures for the tray, the taskbar and the title bar: the big one made smaller
+        # turns the Ruqaa word into a smudge)
+        small = resource("assets", "icon-small")
+        for f in sorted(small.glob("icon-*.png")) if small.is_dir() else []:
+            icon.addFile(str(f))
     else:
         pm = QPixmap(32, 32)
         pm.fill()

@@ -215,7 +215,7 @@ def cloud_downloads():
     db.update(data)
     err, target = get(bytes(bad), len(data), len(data), "dropbox:" + db.digest())
     check(err == cloud.NOT_THE_SAME, f"Dropbox's check catches it too ({err})")
-    check(not list(folder.glob("*.corefold-part")), "no half files left behind")
+    check(not list(folder.glob("*.rakiza-part")) and not list(folder.glob("*.corefold-part")), "no half files left behind")
     # the two content checks give the services' own answers (test values from their documentation and rclone)
     vectors = [(b"", "AAAAAAAAAAAAAAAAAAAAAAAAAAA="), (base64.b64decode("Sg=="), "SgAAAAAAAAAAAAAAAQAAAAAAAAA="),
                (base64.b64decode("2fuxhBJXtpWFe8dOfdGeHw=="), "O9tHLAghgSvYohKFyMMxnNCHaHg="),
@@ -324,7 +324,7 @@ def zip_bombs():
             err = str(e)
         note(f"Repair said: {err}")
         check(bool(err), "Repair of the bomb ends with a message")
-        check(not list(folder.glob("*repaired*")) and not list(folder.glob(".corefold-unpacking-*")),
+        check(not list(folder.glob("*repaired*")) and not list(folder.glob(".rakiza-unpacking-*")),
               "and leaves nothing behind")
     finally:
         archives.RESCUE_MIN, archives.RESCUE_RATIO = old

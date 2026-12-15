@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from . import cloud
+from .core import PART_SUFFIXES
 
 log = logging.getLogger("corefold")
 
@@ -136,7 +137,7 @@ def _files(src: Path, cancel=None) -> list[tuple[str, Path, int, float]]:
         for d in items:
             try:
                 p = Path(d.path)
-                if is_link(p) or d.name.lower() in SKIP_NAMES or d.name.endswith(".corefold-part"):
+                if is_link(p) or d.name.lower() in SKIP_NAMES or d.name.endswith(PART_SUFFIXES):
                     continue
                 st = d.stat(follow_symlinks=False)
                 attrs = getattr(st, "st_file_attributes", 0)

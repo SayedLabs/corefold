@@ -666,9 +666,11 @@ class NetworkPage(QWidget):
         for key, part in self.parts.items():
             hl.addWidget(part)   # (put in its place first: shown before, it'd be a window of its own)
             part.setVisible(key == self.tab)
-        hl.addWidget(_label(tr("Everything on this page is read from this PC: nothing is sent anywhere, and "
-                               "nothing keeps running when the page is closed. Only the speed test goes online, "
-                               "when you ask for it."), "subtle", wrap=True))
+        footer = _label(tr("Everything on this page is read from this PC: nothing is sent anywhere, and "
+                           "nothing keeps running when the page is closed. Only the speed test goes online, "
+                           "when you ask for it."), "subtle", wrap=True)
+        footer.setMinimumWidth(1)  # (wraps inside the page: a long Arabic line went past its edge)
+        hl.addWidget(footer)
         hl.addStretch()
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)

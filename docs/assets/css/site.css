@@ -89,7 +89,7 @@ bdi{unicode-bidi:isolate}
 .site-head.scrolled{border-bottom-color:var(--line)}
 .head-row{display:flex;align-items:center;gap:20px;height:68px}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);flex:none}
-.brand svg{width:34px;height:34px}
+.brand .mark{width:34px;height:34px;border-radius:8px;flex:none}
 .brand .word{display:grid;line-height:1}
 .brand .word b{font-family:var(--display);font-weight:600;font-size:19px;letter-spacing:-.01em}
 .brand .word small{font-family:var(--display);font-weight:500;font-size:9.5px;letter-spacing:.32em;color:var(--muted);margin-top:4px}

@@ -295,7 +295,7 @@ def organizer_read_only():
 def cloud_local(cases: list[str]):
     """Cloud with folders on this PC (OneDrive's, Dropbox's, Google Drive's own folder): sending files and folders
     up, saving them back, and moving a folder from one cloud to another, in the same cases. Whatever happens, the
-    file it came from stays as it was, nothing half-copied is left (no ".corefold-part" and no file cut short),
+    file it came from stays as it was, nothing half-copied is left (no ".rakiza-part" and no file cut short),
     the error is Rakiza Core's own words, and a move takes nothing away unless all of it got there."""
     from corefold import cloud
     from corefold.cloudlocal import Local
@@ -327,7 +327,7 @@ def cloud_local(cases: list[str]):
             problem(f"cloud · {what}: what it came from changed")
         for place in places:
             for f in place.rglob("*"):
-                if f.name.endswith(".corefold-part"):
+                if f.name.endswith((".rakiza-part", ".corefold-part")):
                     problem(f"cloud · {what}: a half-copied file was left ({f.name})")
                 elif f.is_file() and f.stat().st_size == 0:
                     problem(f"cloud · {what}: an empty file was left ({f.name})")

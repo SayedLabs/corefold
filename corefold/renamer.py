@@ -1,7 +1,7 @@
 """Rename: many files at once, by a few plain rules, with every new name shown before anything changes.
 
-plan() works out the new names (nothing is renamed there); the renaming itself is moretools.rename_files (in two
-steps through temporary names, put back as it was if anything fails, and undone from History). What a rule needs
+plan() works out the new names (nothing is renamed there); the renaming itself is moretools.rename_files (renamesafe.py:
+all or nothing, put back as it was if anything fails or Rakiza Core is closed half-way, and undone from History). What a rule needs
 from inside a file (a photo's date, a song's title) is read once and kept in `facts`, in the background. No Qt.
 
 The rules, in the order they're applied (params):
@@ -81,8 +81,41 @@ def read_facts(path: Path, what: set[str]) -> dict:
     return facts
 
 
+RISKY = "risky"  # pattern_problem(): a repeat inside a repeat, like (a+)+ (said in words on the page)
+
+
+def repeats_a_repeat(pattern: str) -> bool:
+    """A group with a repeat inside that is itself repeated, like (a+)+ or (.*)*: on a name that almost matches,
+    Python's regular expressions can take minutes (they have no time limit), and the page would freeze."""
+    stack, i, n = [], 0, len(pattern)
+    in_set = False
+    while i < n:
+        c = pattern[i]
+        if c == "\\":
+            i += 2
+            continue
+        if in_set:
+            in_set = c != "]"
+        elif c == "[":
+            in_set = True
+            if pattern[i + 1:i + 2] == "]":
+                i += 1
+        elif c == "(":
+            stack.append(False)
+        elif c == ")" and stack:
+            inner = stack.pop()
+            if inner and pattern[i + 1:i + 2] in ("+", "*", "{"):
+                return True
+            if inner and stack:
+                stack[-1] = True
+        elif c in "+*{" and stack:
+            stack[-1] = True
+        i += 1
+    return False
+
+
 def pattern_problem(params: dict) -> str:
-    """When "find" is a regular expression that can't be read: why (else "")."""
+    """When "find" is a regular expression that can't be read: why (else ""). RISKY when it could freeze."""
     p = {**DEFAULTS, **params}
     if not (p["pattern"] and p["find"]):
         return ""
@@ -90,6 +123,8 @@ def pattern_problem(params: dict) -> str:
         re.compile(p["find"])
     except re.error as e:
         return str(e)
+    if repeats_a_repeat(p["find"]):
+        return RISKY
     return ""
 
 
@@ -175,7 +210,8 @@ def new_name(path: Path, index: int, params: dict, facts: dict | None = None) ->
     if p["find"]:
         if p["pattern"]:
             try:
-                stem = re.sub(p["find"], p["replace"], stem, flags=0 if p["match_case"] else re.IGNORECASE)
+                if not repeats_a_repeat(p["find"]):  # (said on the page: it could take minutes on one name)
+                    stem = re.sub(p["find"], p["replace"], stem, flags=0 if p["match_case"] else re.IGNORECASE)
             except (re.error, IndexError):
                 pass  # (said on the page: the list shows the names as they are until it's fixed)
         elif p["match_case"]:

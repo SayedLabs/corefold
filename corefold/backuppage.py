@@ -1,6 +1,7 @@
 """The Backup page: pick the folders to keep safe and the drive they go to; a backup then runs by itself once a day
 whenever that drive is connected (or now, with a click). The work is backup.py; the app runs it (Controller
-.run_drive_backup), so a backup by itself and one started here are the same."""
+.run_drive_backup), so a backup by itself and one started here are the same. Putting files back and checking every
+copy run the same way (Controller.run_backup_task), one thing at a time."""
 from __future__ import annotations
 
 import datetime
@@ -13,7 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar, \
     QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import backup
+from . import backup, sheet
 from .atomic.widgets import Dropdown, FlowLayout, Switch
 from .core import human_size, os_open
 from .i18n import ltr, tr
@@ -26,7 +27,7 @@ log = logging.getLogger("corefold")
 KEEP = ((30, "A month"), (90, "Three months"), (365, "A year"))
 PROBLEMS = ("Add the folders to keep safe", "Choose where the backup goes", "The backup drive isn't connected",
             "The backup can't go inside a folder it keeps safe", "A folder to keep safe can't be inside the backup",
-            "The backup drive is full", "Stopped")
+            "The backup drive is full", "Stopped", "Not backed up yet")
 COMMON = (("Documents", "Documents"), ("Pictures", "Pictures"), ("Desktop", "Desktop"), ("Music", "Music"),
           ("Videos", "Videos"))
 
@@ -156,6 +157,19 @@ class BackupPage(QWidget):
         lay.addWidget(self.status)
         self.detail = _label("", "subtle", wrap=True)
         lay.addWidget(self.detail)
+        # files the last backup couldn't copy (open in another app, locked): said here, with a way to try again
+        self.failed_row = QWidget()
+        failed = QHBoxLayout(self.failed_row)
+        failed.setContentsMargins(0, 0, 0, 0)
+        self.failed_text = _label("", "warning", wrap=True)
+        self.failed_text.setMinimumWidth(1)
+        failed.addWidget(self.failed_text, 1)
+        self.failed_show = _button(tr("Which files?"), "ghost", self._show_failed)
+        failed.addWidget(self.failed_show)
+        self.retry = _button(tr("Try again"), None, self.back_up)
+        failed.addWidget(self.retry)
+        self.failed_row.hide()
+        lay.addWidget(self.failed_row)
         self.bar = QProgressBar()
         self.bar.setRange(0, 0)
         self.bar.setTextVisible(False)
@@ -168,15 +182,22 @@ class BackupPage(QWidget):
         self.stop = _button(tr("Stop"), None, self._stop)
         self.stop.hide()
         buttons.addWidget(self.stop)
+        self.restore_button = _button(tr("Put files back…"), None, self._restore)
+        buttons.addWidget(self.restore_button)
         buttons.addStretch()
+        self.check_button = _button(tr("Check every copy"), "ghost", self._check)
+        self.check_button.setToolTip(tr("Compares every file in the backup with its file on this PC, byte by byte, "
+                                        "and copies again any that don't match"))
+        buttons.addWidget(self.check_button)
         self.open_backup = _button(tr("Open the backup"), "ghost", self._open_backup)
         buttons.addWidget(self.open_backup)
         self.open_older = _button(tr("Older versions"), "ghost", self._open_older)
         buttons.addWidget(self.open_older)
         lay.addLayout(buttons)
-        lay.addWidget(_label(tr("The backup is an ordinary folder: open it in File Explorer and copy back what you "
-                                "need. A file as it was before it changed or was deleted is in Older versions, by "
-                                "date."), "subtle", wrap=True))
+        lay.addWidget(_label(tr("The backup is an ordinary folder you can open in File Explorer. Put files back puts "
+                                "a whole folder or the files you pick where they were, or somewhere else, and never "
+                                "over a file that's there. A file as it was before it changed or was deleted is in "
+                                "Older versions, by date."), "subtle", wrap=True))
         return card
 
     # ---- showing the plan
@@ -224,8 +245,18 @@ class BackupPage(QWidget):
         has_backup = bool(p.dest) and backup.home(p).is_dir()
         self.open_backup.setEnabled(has_backup)
         self.open_older.setEnabled(has_backup and bool(backup.versions(p)))
+        self.restore_button.setEnabled(has_backup and not running)
+        self.check_button.setEnabled(has_backup and not running and not why)
+        self.retry.setEnabled(not running and not why)
+        self.failed_row.setVisible(bool(p.last_failed) and not running)
+        if p.last_failed:
+            self.failed_text.setText(tr("{count} files couldn't be copied: they were open in another app, or Windows "
+                                        "said no. Close them and try again.", count=f"{p.last_failed:,}"))
+            self.failed_show.setVisible(bool(p.last_failed_paths))
         if running:
-            self.status.setText(tr("Backing up…"))
+            kind = getattr(self.c, "drive_backup_kind", lambda: "backup")()
+            self.status.setText({"restore": tr("Putting files back…"),
+                                 "check": tr("Checking every copy…")}.get(kind, tr("Backing up…")))
             return
         if p.last:
             when = datetime.datetime.fromtimestamp(p.last)
@@ -233,8 +264,9 @@ class BackupPage(QWidget):
             self.status.setText(tr("Last backup: {day} at {time}", day=day, time=when.strftime("%H:%M")))
             bits = [tr("{count} files copied ({size})", count=f"{p.last_files:,}", size=human_size(p.last_bytes))
                     if p.last_files else tr("Nothing had changed")]
-            if p.last_failed:
-                bits.append(tr("{count} couldn't be copied (in use, or Windows said no)", count=f"{p.last_failed:,}"))
+            if p.last_check:
+                checked = datetime.datetime.fromtimestamp(p.last_check)
+                bits.append(tr("Every copy checked on {day}", day=checked.strftime("%Y-%m-%d")))
             self.detail.setText(". ".join(bits) + ".")
         else:
             self.status.setText(tr("Not backed up yet"))
@@ -302,6 +334,63 @@ class BackupPage(QWidget):
 
     def _stop(self):
         self.c.stop_drive_backup()
+
+    def _show_failed(self):
+        p = self.plan
+        lines = [ltr(f) for f in p.last_failed_paths]
+        more = p.last_failed - len(lines)
+        if more > 0:
+            lines.append(tr("…and {count} more", count=f"{more:,}"))
+        sheet.information(self, tr("Files that couldn't be copied"), "\n".join(lines))
+
+    def _check(self):
+        self.c.run_backup_task("check")
+        self.show_status()
+
+    def _restore(self):
+        """What to put back (a whole kept folder, or files picked in the backup), then where."""
+        p = self.plan
+        root = backup.home(p)
+        if not root.is_dir():
+            return
+        names = backup.folder_names(p.sources)
+        rows = [sheet.Row(text=tr("All of {folder}", folder=ltr(names[s])), value=("folder", root / names[s]))
+                for s in p.sources if (root / names[s]).is_dir()]
+        if rows:
+            rows.append(sheet.Row(sep=True))
+        rows.append(sheet.Row(text=tr("Pick files in the backup…"), value=("files", None)))
+        rows.append(sheet.Row(text=tr("Pick a folder in the backup…"), value=("pick folder", None)))
+        row = sheet.pick(self.restore_button, rows)
+        if row is None or row.value is None:
+            return
+        kind, folder = row.value
+        if kind == "files":
+            chosen, _ = QFileDialog.getOpenFileNames(self, tr("Pick files to put back"), str(root))
+            items = [Path(f) for f in chosen]
+        elif kind == "pick folder":
+            chosen = QFileDialog.getExistingDirectory(self, tr("Pick a folder to put back"), str(root))
+            items = [Path(chosen)] if chosen else []
+        else:
+            items = [folder]
+        if not items:
+            return
+        if any(backup.original_of(p, i) is None for i in items):
+            self.c.tell(tr("Backup"), tr("Pick files or folders inside the backup's folders."))
+            return
+        where = sheet.pick(self.restore_button, [
+            sheet.Row(text=tr("Where they were"), value="back",
+                      tip=tr("A file that's there already stays: the backup's copy comes next to it")),
+            sheet.Row(text=tr("Into another folder…"), value="other")])
+        if where is None:
+            return
+        to = None
+        if where.value == "other":
+            chosen = QFileDialog.getExistingDirectory(self, tr("Put the files in"), str(Path.home()))
+            if not chosen:
+                return
+            to = Path(chosen)
+        self.c.run_backup_task("restore", items=items, to=to)
+        self.show_status()
 
     def backup_progress(self, files: int, size: int, name: str):
         self.detail.setText(tr("{count} files looked at, {size} copied", count=f"{files:,}", size=human_size(size))

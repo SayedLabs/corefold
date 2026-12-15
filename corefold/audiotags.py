@@ -115,7 +115,7 @@ def write_tags(src: Path, ctx: Ctx) -> Result:
         if ext in (".m4a", ".m4b"):
             args += ["-f", "ipod" if ext == ".m4a" else "mp4", "-movflags", "+faststart"]
         # made next to the song (so the swap is instant and can't half-happen), then put in its place
-        new = src.with_name(f".{src.stem}.corefold-tags{src.suffix}")
+        new = src.with_name(f".{src.stem}.rakiza-tags{src.suffix}")
         try:
             run_ffmpeg(src, new, args, ctx, more_inputs=more or None)
             before = probe(src).get("duration") or 0.0

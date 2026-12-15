@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 from .cloudkeys import DROPBOX_APP_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ONEDRIVE_CLIENT_ID
 from .settings import LOG_DIR
+from .core import PART_SUFFIX
 
 if TYPE_CHECKING:
     import http.server
@@ -730,7 +731,7 @@ def _stream_to(resp, target: Path, size: int, progress, cancel, host: str = "", 
     Windows still warns before running it and Office opens it in Protected View."""
     import http.client
     from .core import mark_from_internet
-    tmp = target.with_name(target.name + ".corefold-part")
+    tmp = target.with_name(target.name + PART_SUFFIX)
     done = 0
     hasher, want = _checker(check)
     try:

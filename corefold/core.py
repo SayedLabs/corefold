@@ -34,6 +34,10 @@ OLD_APP_NAMES = (PREV_NAME, LEGACY_NAME)  # newest first
 # up (a pinned taskbar button, a default app, start with Windows switched off in Task Manager) is lost. Never
 # shown.
 KEEP_ID = "Corefold"  # keep-name
+# A file being copied is called "<name>.rakiza-part" until it's whole; the old name is still recognised (and
+# skipped) in folders where a copy was cut short by an earlier version.
+PART_SUFFIX = ".rakiza-part"
+PART_SUFFIXES = (PART_SUFFIX, ".corefold-part")  # keep-name
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 BELOW_NORMAL = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 _background = True  # run long jobs at "below normal" priority so the PC stays quick
@@ -140,6 +144,36 @@ def writable(folder: Path) -> bool:
         ok = False
     _writable_cache[key] = (time.monotonic(), ok)
     return ok
+
+
+LONG_FROM = 240  # (Windows' old limit is 260 characters for a file and 248 for a folder: a little room is left)
+
+
+def long_path(p, nt: bool | None = None, always: bool = False) -> str:
+    """p as a path Windows takes at any length. Windows stops at 260 characters unless the path starts with \\\\?\\
+    (or the "long paths" policy is on, and it's off on most PCs): a backup or an unpacking puts a few folders in
+    front of every name, and a file deep inside a folder got lost. Short paths and other systems are left as they
+    are (always: a folder whose insides may go deeper, like one an archive was unpacked into); the result is for
+    opening, copying and listing, not for showing."""
+    import ntpath
+    s = os.fspath(p)
+    if not (os.name == "nt" if nt is None else nt) or (len(s) < LONG_FROM and not always) or s.startswith(("\\\\?\\", "\\\\.\\")):
+        return s
+    if not ntpath.isabs(s):
+        s = os.path.abspath(s)
+    s = ntpath.normpath(s)  # (after \\?\ Windows reads every character as it is: no "/", "." or "..")
+    if s.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + s[2:]
+    return "\\\\?\\" + s
+
+
+def short_path(s: str) -> str:
+    """long_path() taken off again (for showing a path, or comparing it with another)."""
+    if s.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + s[8:]
+    if s.startswith("\\\\?\\"):
+        return s[4:]
+    return s
 
 
 def new_folder(base: Path, prefix: str) -> Path:
