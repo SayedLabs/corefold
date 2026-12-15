@@ -146,6 +146,36 @@ def writable(folder: Path) -> bool:
     return ok
 
 
+LONG_FROM = 240  # (Windows' old limit is 260 characters for a file and 248 for a folder: a little room is left)
+
+
+def long_path(p, nt: bool | None = None, always: bool = False) -> str:
+    """p as a path Windows takes at any length. Windows stops at 260 characters unless the path starts with \\\\?\\
+    (or the "long paths" policy is on, and it's off on most PCs): a backup or an unpacking puts a few folders in
+    front of every name, and a file deep inside a folder got lost. Short paths and other systems are left as they
+    are (always: a folder whose insides may go deeper, like one an archive was unpacked into); the result is for
+    opening, copying and listing, not for showing."""
+    import ntpath
+    s = os.fspath(p)
+    if not (os.name == "nt" if nt is None else nt) or (len(s) < LONG_FROM and not always) or s.startswith(("\\\\?\\", "\\\\.\\")):
+        return s
+    if not ntpath.isabs(s):
+        s = os.path.abspath(s)
+    s = ntpath.normpath(s)  # (after \\?\ Windows reads every character as it is: no "/", "." or "..")
+    if s.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + s[2:]
+    return "\\\\?\\" + s
+
+
+def short_path(s: str) -> str:
+    """long_path() taken off again (for showing a path, or comparing it with another)."""
+    if s.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + s[8:]
+    if s.startswith("\\\\?\\"):
+        return s[4:]
+    return s
+
+
 def new_folder(base: Path, prefix: str) -> Path:
     """A new folder with a name nothing has (like tempfile.mkdtemp(dir=base)). Not mkdtemp itself: on
     Windows it takes "access denied" for a name that's taken and tries again, two billion times, so a

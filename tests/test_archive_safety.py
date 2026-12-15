@@ -223,3 +223,18 @@ def test_a_picture_bomb_isnt_decoded_for_the_preview(qtbot):
     raw = io.BytesIO()
     Image.new("RGB", (300, 200), "red").save(raw, "PNG")
     assert preview_of("small.png", raw.getvalue())[0] == "picture"
+
+
+@needs_7z
+def test_an_archive_deeper_than_260_characters_unpacks(box):
+    """7-Zip writes paths of any length; the links check and the tidy-up go through them too (core.long_path)."""
+    from corefold.core import long_path
+    deep = "/".join(["a folder with quite a long name"] * 10) + "/deep file.txt"
+    src = box / "deep.zip"
+    with zipfile.ZipFile(src, "w") as zf:
+        zf.writestr(deep, "deep")
+    archives.extract(src, _ctx(dest=str(box / "out")), "folder")
+    made = box / "out" / "deep" / deep.replace("/", os.sep)
+    assert len(str(made)) > 300
+    with open(long_path(made), encoding="utf-8") as f:
+        assert f.read() == "deep"

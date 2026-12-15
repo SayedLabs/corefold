@@ -10,6 +10,12 @@ format and nothing needed to get files back:
 A run copies only what's new or changed (by size and time). A file that changed or was deleted on the PC isn't
 lost from the backup: its last copy moves to Older versions (kept KEEP_DAYS days). Nothing on the PC is ever
 changed. Files that are only in the cloud (OneDrive and others) are left alone: reading them would download them.
+
+Every copy is checked (its size, right after) and check_copies() compares every byte when asked. restore() puts
+folders or files back, where they were or elsewhere, and never over a file that's there: a different one stays,
+and the backup's copy comes next to it as "name (from backup)". Paths longer than Windows' old 260 characters
+work (core.long_path), and so do FAT32 drives, which keep local time and seem to change every file when the
+clocks go forward or back.
 """
 from __future__ import annotations
 
@@ -25,6 +31,8 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .core import long_path, short_path
+
 log = logging.getLogger("corefold")
 
 OLDER = "Older versions"
@@ -37,6 +45,8 @@ PARTIAL = ".partial-copy"
 _CLOUD = 0x1000 | 0x40000 | 0x400000   # offline, recall on open, recall on data access
 _HIDDEN_SYSTEM = 0x2 | 0x4
 SKIP_NAMES = {"desktop.ini", "thumbs.db", "$recycle.bin", "system volume information"}
+FAILED_KEPT = 30            # (the files a run couldn't copy, kept to show on the page)
+PIECE = 1 << 20
 
 
 class Cancelled(Exception):
@@ -54,7 +64,21 @@ class Plan:
     last_files: int = 0                     # what that run copied
     last_bytes: int = 0
     last_failed: int = 0
+    last_failed_paths: list = field(default_factory=list)  # the first FAILED_KEPT of them (in use, locked…)
     last_problem: str = ""                  # (English, for tr(): why the last run stopped, if it did)
+    last_check: float = 0.0                 # when every copy was last compared with its file
+
+
+@dataclass
+class Done:
+    """What restore() or check_copies() did."""
+    files: int = 0          # put back, or compared
+    bytes: int = 0
+    side_by_side: int = 0   # restore: put next to a different file as "name (from backup)"
+    skipped: int = 0        # restore: already there as it is in the backup
+    fixed: int = 0          # check: copies that didn't match their file, copied again
+    failed: list = field(default_factory=list)  # (path, why)
+    problem: str = ""       # "Stopped", or why it couldn't start (English, for tr())
 
 
 @dataclass
@@ -165,7 +189,7 @@ def _walk(root: Path, cancel, failed: list, unread: set, cloud: set | None = Non
             raise Cancelled()
         here = root / rel
         try:
-            with os.scandir(here) as it:
+            with os.scandir(long_path(here)) as it:
                 entries = list(it)
         except OSError as e:
             unread.add(rel)
@@ -192,23 +216,73 @@ def _walk(root: Path, cancel, failed: list, unread: set, cloud: set | None = Non
                     continue
                 if e.name.endswith(PARTIAL):
                     continue
-                yield rel / e.name, Path(e.path), st.st_size, st.st_mtime
+                yield rel / e.name, here / e.name, st.st_size, st.st_mtime
 
 
-def _same(src_size: int, src_mtime: float, dst: Path) -> bool:
+def keeps_local_time(folder: str) -> bool:
+    """Whether the drive is FAT or FAT32, which keeps a file's time in local time: when the clocks go forward or
+    back, every file there seems an hour off (exFAT and NTFS keep the real time)."""
+    if os.name != "nt":
+        return False
     try:
-        st = dst.stat()
+        import ctypes
+        root = os.path.splitdrive(os.path.abspath(folder))[0] + "\\"  # ("E:\\", or "\\\\server\\share\\")
+        name = ctypes.create_unicode_buffer(64)
+        ok = ctypes.windll.kernel32.GetVolumeInformationW(root, None, 0, None, None, None, name, 64)
+        return bool(ok) and name.value.upper() in ("FAT", "FAT32")
+    except Exception:
+        return False
+
+
+def _same(src_size: int, src_mtime: float, dst: Path, local_time: bool = False) -> bool:
+    try:
+        st = os.stat(long_path(dst))
     except OSError:
         return False
-    return st.st_size == src_size and abs(st.st_mtime - src_mtime) <= 2  # (FAT and exFAT keep times to 2 s)
+    if st.st_size != src_size:
+        return False
+    off = abs(st.st_mtime - src_mtime)
+    # (FAT and exFAT keep times to 2 s; FAT keeps local time, an hour off once the clocks change)
+    return off <= 2 or (local_time and abs(off - 3600) <= 2)
+
+
+def _copy(src: Path, dst: Path) -> int:
+    """src copied to dst, under a passing name until it's whole and checked: a copy cut short, or one that came
+    out a different size, never takes dst's place. Returns the size. Raises OSError."""
+    partial = dst.with_name(dst.name + PARTIAL)
+    try:
+        os.makedirs(long_path(dst.parent), exist_ok=True)
+        shutil.copy2(long_path(src), long_path(partial))
+        got, want = os.stat(long_path(partial)).st_size, os.stat(long_path(src)).st_size
+        if got != want:
+            raise OSError(0, "The copy came out a different size")
+        return got
+    except BaseException:
+        try:
+            os.remove(long_path(partial))
+        except OSError:
+            pass
+        raise
+
+
+def _same_bytes(a: Path, b: Path, cancel=None) -> bool:
+    with open(long_path(a), "rb") as f, open(long_path(b), "rb") as g:
+        while True:
+            if cancel is not None and cancel.is_set():
+                raise Cancelled()
+            x, y = f.read(PIECE), g.read(PIECE)
+            if x != y:
+                return False
+            if not x:
+                return True
 
 
 def _keep_old(dst: Path, older: Path, rel: Path) -> bool:
     """The backup's copy of a file that changed or went: moved into this run's Older versions folder."""
     to = older / rel
     try:
-        to.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(dst, to)
+        os.makedirs(long_path(to.parent), exist_ok=True)
+        os.replace(long_path(dst), long_path(to))
         return True
     except OSError:
         log.info("couldn't keep the older copy of %s", dst, exc_info=True)
@@ -234,6 +308,7 @@ def run(plan: Plan, progress=None, cancel=None, now: float | None = None) -> Sum
         older_root = root / OLDER / f"{stamp} ({n})"
         n += 1
     names = folder_names(plan.sources)
+    local_time = keeps_local_time(plan.dest)
     seen_files = 0
     try:
         for source in plan.sources:
@@ -249,7 +324,7 @@ def run(plan: Plan, progress=None, cancel=None, now: float | None = None) -> Sum
                 seen_files += 1
                 present.add(os.path.normcase(str(rel)))
                 dst = base / rel
-                if _same(size, mtime, dst):
+                if _same(size, mtime, dst, local_time):
                     if progress is not None and seen_files % 200 == 0:
                         progress(seen_files, out.bytes, full.name)
                     continue
@@ -263,17 +338,16 @@ def run(plan: Plan, progress=None, cancel=None, now: float | None = None) -> Sum
                     continue
                 partial = dst.with_name(dst.name + PARTIAL)
                 try:
-                    dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(full, partial)
-                    if dst.exists() and _keep_old(dst, older, rel):
+                    got = _copy(full, dst)
+                    if os.path.lexists(long_path(dst)) and _keep_old(dst, older, rel):
                         out.kept_old += 1
-                    os.replace(partial, dst)
+                    os.replace(long_path(partial), long_path(dst))
                     out.copied += 1
-                    out.bytes += size
+                    out.bytes += got
                 except OSError as e:
                     out.failed.append((str(full), e.strerror or str(e)))
                     try:
-                        partial.unlink(missing_ok=True)
+                        os.remove(long_path(partial))
                     except OSError:
                         pass
                 if progress is not None:
@@ -304,16 +378,17 @@ def run(plan: Plan, progress=None, cancel=None, now: float | None = None) -> Sum
 def _remove_empty(base: Path):
     """Empty folders left in the backup are taken out, and so is a half copy left by a run that never finished
     (the PC was switched off, the drive pulled out): it's only ever the backup's own, never a file of the PC's."""
-    for folder, _dirs, files in os.walk(base, topdown=False):
+    top = long_path(base)
+    for folder, _dirs, files in os.walk(top, topdown=False):
         for name in files:
             if name.endswith(PARTIAL):
                 try:
-                    os.remove(os.path.join(folder, name))
+                    os.remove(long_path(os.path.join(folder, name)))
                 except OSError:
                     pass
-        if folder != str(base):
+        if folder != top:
             try:
-                os.rmdir(folder)  # (only ever an empty one: one emptied just now, below it, counts too)
+                os.rmdir(long_path(folder))  # (only ever an empty one: one emptied just now, below it, counts too)
             except OSError:
                 pass
 
@@ -337,7 +412,7 @@ def prune(plan: Plan, now: float | None = None) -> int:
         except ValueError:
             continue
         if now - when > max(1, plan.keep_days) * 86400:
-            shutil.rmtree(v, ignore_errors=True)
+            shutil.rmtree(long_path(v), ignore_errors=True)
             gone += 1
     return gone
 
@@ -350,3 +425,135 @@ def finished(plan: Plan, summary: Summary, now: float | None = None) -> None:
         return
     plan.last = time.time() if now is None else now
     plan.last_files, plan.last_bytes, plan.last_failed = summary.copied, summary.bytes, len(summary.failed)
+    plan.last_failed_paths = [short_path(str(f)) for f, _why in summary.failed[:FAILED_KEPT]]
+
+
+# ----------------------------------------------------------------------------- checking every copy
+
+def check_copies(plan: Plan, progress=None, cancel=None) -> Done:
+    """Every file in the backup compared with its file on the PC, byte by byte (only those that haven't changed
+    since: a changed one is the next backup's). A copy that doesn't match (a failing drive, a bad cable) is
+    copied again. progress(files done, bytes read, name)."""
+    out = Done()
+    why = problem(plan.sources, plan.dest)
+    if why or not home(plan).is_dir():
+        out.problem = why or "Not backed up yet"
+        return out
+    root = home(plan)
+    names = folder_names(plan.sources)
+    local_time = keeps_local_time(plan.dest)
+    try:
+        for source in plan.sources:
+            src = Path(source)
+            if not src.is_dir():
+                continue
+            base = root / names[source]
+            for _rel, full, size, mtime in _walk(src, cancel, [], set()):
+                dst = base / _rel
+                if not _same(size, mtime, dst, local_time):
+                    continue
+                try:
+                    if not _same_bytes(full, dst, cancel):
+                        _copy(full, dst)
+                        os.replace(long_path(dst.with_name(dst.name + PARTIAL)), long_path(dst))
+                        out.fixed += 1
+                        log.info("backup check: %s didn't match its file, copied again", dst)
+                except OSError as e:
+                    out.failed.append((str(full), e.strerror or str(e)))
+                out.files += 1
+                out.bytes += size
+                if progress is not None:
+                    progress(out.files, out.bytes, full.name)
+    except Cancelled:
+        out.problem = "Stopped"
+    if not out.problem:
+        plan.last_check = time.time()
+    return out
+
+
+# ----------------------------------------------------------------------------- putting files back
+
+def original_of(plan: Plan, item: Path) -> Path | None:
+    """Where a file or folder in the backup came from: "E:\\PC backup\\Documents\\a.txt" and the same file in any
+    Older versions folder → "C:\\Users\\me\\Documents\\a.txt". None if it isn't one of the backup's."""
+    root = home(plan)
+    try:
+        rel = Path(os.path.relpath(os.path.abspath(item), os.path.abspath(root)))
+    except ValueError:  # (another drive)
+        return None
+    parts = rel.parts
+    if not parts or parts[0] == os.pardir:
+        return None
+    if parts[0].lower() == OLDER.lower():
+        if len(parts) < 3 or not STAMP_RE.match(parts[1]):
+            return None
+        parts = parts[2:]
+    by_name = {v.lower(): k for k, v in folder_names(plan.sources).items()}
+    source = by_name.get(parts[0].lower())
+    if source is None:
+        return None
+    return Path(source, *parts[1:])
+
+
+def _beside(target: Path) -> Path:
+    """"report (from backup).docx", or "report (from backup 2).docx" when that's taken too."""
+    from .i18n import tr
+    word = tr("from backup")
+    n = 1
+    while True:
+        tag = word if n == 1 else f"{word} {n}"
+        cand = target.with_name(f"{target.stem} ({tag}){target.suffix}")
+        if not os.path.lexists(long_path(cand)):
+            return cand
+        n += 1
+
+
+def restore(plan: Plan, items: list[Path], to: Path | None = None, progress=None, cancel=None) -> Done:
+    """Folders or files from the backup (or an Older versions folder) put back: where they came from (to=None) or
+    into the folder `to`. Nothing that's there is ever replaced: a file just like the backup's is left alone, and
+    next to a different one the backup's copy comes as "name (from backup)". progress(files done, bytes, name)."""
+    out = Done()
+    jobs: list[tuple[Path, Path]] = []  # (in the backup, put back as)
+    for item in items:
+        item = Path(item)
+        if to is not None:
+            target_top = Path(to) / item.name
+        else:
+            target_top = original_of(plan, item)
+            if target_top is None:
+                out.failed.append((str(item), "It isn't in the backup"))
+                continue
+        jobs.append((item, target_top))
+    try:
+        for item, target_top in jobs:
+            if os.path.isdir(long_path(item)):
+                files = ((item / rel, target_top / rel, size, mtime)
+                         for rel, _full, size, mtime in _walk(item, cancel, out.failed, set()))
+            else:
+                try:
+                    st = os.stat(long_path(item))
+                except OSError as e:
+                    out.failed.append((str(item), e.strerror or str(e)))
+                    continue
+                files = iter([(item, target_top, st.st_size, st.st_mtime)])
+            for src, dst, size, mtime in files:
+                if cancel is not None and cancel.is_set():
+                    raise Cancelled()
+                try:
+                    if os.path.lexists(long_path(dst)):
+                        if _same(size, mtime, dst):
+                            out.skipped += 1
+                            continue
+                        dst = _beside(dst)
+                        out.side_by_side += 1
+                    got = _copy(src, dst)
+                    os.replace(long_path(dst.with_name(dst.name + PARTIAL)), long_path(dst))
+                    out.files += 1
+                    out.bytes += got
+                except OSError as e:
+                    out.failed.append((str(src), e.strerror or str(e)))
+                if progress is not None:
+                    progress(out.files + out.skipped, out.bytes, src.name)
+    except Cancelled:
+        out.problem = "Stopped"
+    return out

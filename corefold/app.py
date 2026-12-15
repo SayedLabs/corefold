@@ -1272,6 +1272,70 @@ class Controller(QObject):
     def drive_backup_running(self) -> bool:
         return getattr(self, "_drive_backup_job", None) is not None
 
+    def drive_backup_kind(self) -> str:
+        """What the Backup page's work is doing: "backup", "restore" or "check"."""
+        return getattr(self, "_drive_backup_kind", "backup")
+
+    def run_backup_task(self, kind: str, items=None, to=None):
+        """Putting files back from the backup ("restore") or comparing every copy with its file ("check"), from
+        the Backup page: in the background, and never while a backup (or another of these) runs."""
+        import threading
+
+        from . import backup, work
+        from .backuppage import plan_of
+        if not all_tools.is_on(self.settings, "backup") or self.drive_backup_running():
+            return
+        plan = plan_of(self.settings)
+        self._drive_backup_cancel = cancel = threading.Event()
+        self._drive_backup_kind = kind
+
+        def go(progress):
+            step = lambda files, size, name: progress((files, size, name))  # noqa: E731
+            if kind == "check":
+                return backup.check_copies(plan, step, cancel)
+            return backup.restore(plan, list(items or []), to, step, cancel)
+        self._drive_backup_job = work.run(go, self._drive_backup_step,
+                                          lambda r, p=plan, k=kind: self._backup_task_done(p, k, r),
+                                          name="corefold-drive-restore", busy=kind == "restore")
+
+    def _backup_task_done(self, plan, kind: str, done):
+        from . import backup
+        from .backuppage import plan_of, save_plan
+        self._drive_backup_job = None
+        self._drive_backup_kind = "backup"
+        if isinstance(done, Exception):
+            log.warning("backup %s failed: %s", kind, done)
+            done = backup.Done(problem="Stopped")
+        log.info("backup %s: %d files (%s), %d side by side, %d skipped, %d fixed, %d failed, %s", kind, done.files,
+                 human_size(done.bytes), done.side_by_side, done.skipped, done.fixed, len(done.failed), done.problem)
+        if kind == "check" and plan.last_check:
+            fresh = plan_of(self.settings)
+            if fresh.id == plan.id:
+                fresh.last_check = plan.last_check
+                save_plan(self.settings, fresh)
+        page = self._drive_backup_page()
+        if page is not None:
+            page.backup_done()
+        if done.problem == "Stopped":
+            return
+        bits = []
+        if kind == "check":
+            title = tr("Every copy checked")
+            bits.append(tr("{count} copies compared with their files", count=f"{done.files:,}"))
+            if done.fixed:
+                bits.append(tr("{count} didn't match and were copied again", count=f"{done.fixed:,}"))
+        else:
+            title = tr("Files put back")
+            bits.append(tr("{count} files put back ({size})", count=f"{done.files:,}", size=human_size(done.bytes)))
+            if done.side_by_side:
+                bits.append(tr("{count} next to a different file that was there, as \"(from backup)\"",
+                               count=f"{done.side_by_side:,}"))
+            if done.skipped:
+                bits.append(tr("{count} were there already", count=f"{done.skipped:,}"))
+        if done.failed:
+            bits.append(tr("{count} couldn't be (in use, or Windows said no)", count=f"{len(done.failed):,}"))
+        self.toast.notify(title, ". ".join(bits) + ".", linger_ms=10000)
+
     def run_drive_backup(self, now: bool = False):
         """The backup, if its day has gone by and its drive is there (or now, when asked on its page)."""
         import threading
@@ -1289,6 +1353,7 @@ class Controller(QObject):
             return backup.run(plan, lambda files, size, name: progress((files, size, name)), cancel)
         self._drive_backup_job = work.run(go, self._drive_backup_step, lambda r, p=plan, n=now: self._drive_backed_up(
             p, r, n), name="corefold-drive-backup")
+        self._drive_backup_kind = "backup"
 
     def stop_drive_backup(self):
         cancel = getattr(self, "_drive_backup_cancel", None)
