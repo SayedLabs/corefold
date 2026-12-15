@@ -872,7 +872,7 @@ def extract(src: Path, ctx: Ctx, mode: str = "smart") -> Result:
     name = safe_name(ctx.options.rename_base) or safe_name(archive_stem(src)) or "Extracted"
 
     _tidy_old_staging(base)
-    staging = new_folder(base, ".corefold-unpacking-")
+    staging = new_folder(base, ".rakiza-unpacking-")
     try:
         _hide(staging)
         dropped, unsafe = _extract_into(src, staging, ctx, password, members)
@@ -927,7 +927,7 @@ def _drop_links(folder: Path) -> int:
     return dropped
 
 
-_STAGING = re.compile(r"^\.corefold-unpacking-[a-z0-9_]{8}$")
+_STAGING = re.compile(r"^\.(?:rakiza|corefold)-unpacking-[a-z0-9_]{8}$")  # keep-name (left by old versions)
 
 
 def _tidy_old_staging(folder: Path):
@@ -1585,7 +1585,7 @@ def repair_archive(src: Path, ctx: Ctx) -> Result:
     base = ctx.folder_for(src)  # next to it, or the folder chosen for results (a CD or a locked folder: elsewhere)
     base.mkdir(parents=True, exist_ok=True)
     _tidy_old_staging(base)
-    stage = new_folder(base, ".corefold-unpacking-")
+    stage = new_folder(base, ".rakiza-unpacking-")
     try:
         _hide(stage)
         damaged = 0

@@ -25,6 +25,7 @@ from contextlib import contextmanager
 from email.utils import parsedate_to_datetime
 
 from .cloud import MAX_DEPTH, NOT_SENT_WHOLE, TOO_DEEP, Account, Client, CloudError, Entry, SignInNeeded
+from .core import PART_SUFFIX
 
 log = logging.getLogger("corefold")
 
@@ -481,7 +482,7 @@ class Ftp(_Server):
 
     def download(self, entry, target, progress=None, cancel=None):
         from .core import mark_from_internet
-        tmp = target.with_name(target.name + ".corefold-part")
+        tmp = target.with_name(target.name + PART_SUFFIX)
         done = [0]
         try:
             with self._conn() as ftp, open(tmp, "wb") as f:
@@ -695,7 +696,7 @@ class Sftp(_Server):
 
     def download(self, entry, target, progress=None, cancel=None):
         from .core import mark_from_internet
-        tmp = target.with_name(target.name + ".corefold-part")
+        tmp = target.with_name(target.name + PART_SUFFIX)
         done = 0
         try:
             with self._conn() as s, s.open(entry.id, "rb") as r, open(tmp, "wb") as f:

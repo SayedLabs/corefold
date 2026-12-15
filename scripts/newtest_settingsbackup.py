@@ -84,7 +84,7 @@ def logic():
         s.save()
         path = TMP / sb.file_name()
         sb.export(s, path, startup=True, version="9.9.9")
-        check(path.name.startswith("Rakiza Core settings ") and path.suffix == ".corefold",
+        check(path.name.startswith("Rakiza Core settings ") and path.suffix == ".rakiza",
               f"the file is named like {path.name!r}")
         data = json.loads(path.read_text("utf-8"))
         check(data.get("format") == sb.FORMAT and data.get("format_version") == 1 and data.get("app_version") == "9.9.9"

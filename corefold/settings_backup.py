@@ -19,7 +19,8 @@ log = logging.getLogger("corefold")
 
 FORMAT = "corefold-settings"
 FORMAT_VERSION = 1
-EXTENSION = ".corefold"
+EXTENSION = ".rakiza"
+OLD_EXTENSIONS = (".corefold",)  # keep-name (files saved by 2.4.0 and earlier: still read)
 FOLDER = "settings-backups"   # in the settings folder: the copies made before updates
 KEEP = 5                      # copies kept (the newest)
 MAX_BYTES = 4_000_000         # a settings file is a few KB: anything this big isn't one

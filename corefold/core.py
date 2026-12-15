@@ -34,6 +34,10 @@ OLD_APP_NAMES = (PREV_NAME, LEGACY_NAME)  # newest first
 # up (a pinned taskbar button, a default app, start with Windows switched off in Task Manager) is lost. Never
 # shown.
 KEEP_ID = "Corefold"  # keep-name
+# A file being copied is called "<name>.rakiza-part" until it's whole; the old name is still recognised (and
+# skipped) in folders where a copy was cut short by an earlier version.
+PART_SUFFIX = ".rakiza-part"
+PART_SUFFIXES = (PART_SUFFIX, ".corefold-part")  # keep-name
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 BELOW_NORMAL = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 _background = True  # run long jobs at "below normal" priority so the PC stays quick
