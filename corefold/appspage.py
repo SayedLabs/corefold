@@ -234,7 +234,7 @@ class HunterButton(QPushButton):
     found = Signal(str)   # the program file of the window it was let go on ("" for none)
 
     def __init__(self, theme=None):
-        super().__init__()
+        super().__init__(tr("Find by window"))  # (a name on it: an icon alone said nothing)
         self.setAccessibleName(tr("Drag onto a window"))
         self.setToolTip(tr("Drag onto a window") + "\n" +
                         tr("Don't know a program's name? Drag this onto one of its windows."))
@@ -315,6 +315,7 @@ class AppsPage(QWidget):
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("Search apps"))
         self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(180)  # (a narrow window: the buttons give way, not the search to "Sea…")
         self.search.textChanged.connect(self._filter)
         self.store = QCheckBox(tr("Store apps"))
         self.store.setChecked(True)
@@ -322,14 +323,21 @@ class AppsPage(QWidget):
         top.addWidget(self.search, 1)
         top.addWidget(self.show_only)
         top.addWidget(self.store)
-        top.addWidget(_button(tr("Refresh"), on_click=self.reload))
-        self.b_updates = _button(tr("Updates…"), on_click=self.show_updates)
+        # reading the list again is an icon, so it isn't taken for the apps' updates next to it
+        self.b_reload = _button("", on_click=self.reload)
+        self.b_reload.setToolTip(tr("Read the list of apps again"))
+        self.b_reload.setAccessibleName(tr("Read the list of apps again"))
+        top.addWidget(self.b_reload)
+        self.b_updates = _button(tr("App updates…"), on_click=self.show_updates)
         self.b_updates.setToolTip(tr("Look for newer versions of your apps, and update them"))
         top.addWidget(self.b_updates)
         self.hunter = HunterButton(controller.theme if controller is not None else None)
         self.hunter.found.connect(self._hunted)
         top.addWidget(self.hunter)
         lay.addLayout(top)
+        from . import icons
+        self.b_reload.setIcon(icons.icon("arrow_clockwise", controller.theme.text if controller is not None
+                                         else "#888888"))
 
         self.tree = QTreeWidget()
         self.tree.setObjectName("apps")
@@ -708,7 +716,9 @@ class AppsPage(QWidget):
                 return
 
     def apply_theme(self, theme):
+        from . import icons
         self.hunter.apply_theme(theme)
+        self.b_reload.setIcon(icons.icon("arrow_clockwise", theme.text if theme is not None else "#888888"))
 
     def show_extensions(self):
         sheet.run(ExtensionsDialog(self.window().windowIcon()))

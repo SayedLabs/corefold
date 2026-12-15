@@ -214,9 +214,28 @@ class ElidedLabel(QLabel):
         self.mode = mode
         self._fit()
 
+    def set_two_lines(self):
+        """Up to two lines, the second ending in … when even that isn't enough (a tool's line about it on a narrow
+        card: one line cut it short almost every time)."""
+        self.lines = 2
+        self._fit()
+
     def _fit(self):
         mode = getattr(self, "mode", Qt.ElideRight)
-        self.setText(QFontMetrics(self.font()).elidedText(self.full, mode, max(20, self.width())))
+        fm = QFontMetrics(self.font())
+        room = max(20, self.width())
+        if getattr(self, "lines", 1) == 2 and fm.horizontalAdvance(self.full) > room:
+            words, first = self.full.split(" "), ""
+            for i, word in enumerate(words):
+                more = f"{first} {word}" if first else word
+                if fm.horizontalAdvance(more) > room:
+                    if first:
+                        rest = " ".join(words[i:])
+                        self.setText(first + "\n" + fm.elidedText(rest, mode, room))
+                        return
+                    break
+                first = more
+        self.setText(fm.elidedText(self.full, mode, room))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -338,7 +357,7 @@ class LibTile(QFrame):
         self.setAccessibleName(name)
         self.setAccessibleDescription(tip)
         self.setToolTip(tip or name)
-        self.setFixedHeight(66)
+        self.setFixedHeight(74)  # (room for the line about it on two lines)
         self.setMinimumWidth(150)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 10, 30 if not is_rtl() else 12, 10)
@@ -357,6 +376,7 @@ class LibTile(QFrame):
         name_label.setAttribute(Qt.WA_TransparentForMouseEvents)
         words.addWidget(name_label)
         self.line = ElidedLabel(tip.split("\n")[0], "tileLine")
+        self.line.set_two_lines()
         self.line.setAttribute(Qt.WA_TransparentForMouseEvents)
         words.addWidget(self.line)
         if not tip:

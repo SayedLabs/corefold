@@ -53,7 +53,7 @@ SOON = {tool.page: tool.product for tool in all_tools.coming()}
 NAV_TOP = ["Home"]
 NAV_BOTTOM = ["History", "General", "About"]
 NAV = [*NAV_TOP, "Soon", *NAV_BOTTOM]
-NAV_LABELS = {"General": "Settings", "Soon": "Coming soon", **{tool.page: tool.nav for tool in all_tools.TOOLS},
+NAV_LABELS = {"General": "Settings", "Soon": "Coming soon", "About": "About Rakiza Core", **{tool.page: tool.nav for tool in all_tools.TOOLS},
               **{sec.page: sec.name for sec in all_tools.SECTIONS}}
 # Settings: a tab for the whole app and one for each tool someone uses. A tab with several pages
 # shows them as smaller tabs underneath.
@@ -2181,14 +2181,16 @@ class MainWindow(QWidget):
                                                       if sec is not None and all_tools.SECTION_OF[t.id] is sec)))
         for tool in all_tools.paused():  # (resting for now: to its section, which says it's coming back)
             commands.append(Command(tr(tool.nav), tr("Coming back soon"), ic(tool.icon),
-                                    lambda n=tool.page: self.open_page(n), keywords=tr(tool.line), listed=False))
+                                    lambda n=tool.page: self.open_page(n), keywords=tr(tool.line), listed=False,
+                                    later=True))
         for tool in all_tools.available():  # (switched off: to its section, where it can be switched on)
             if tool not in self.tools_on:
                 commands.append(Command(tr(tool.nav), tr("Switched off"), ic(tool.icon),
-                                        lambda n=tool.page: self.open_page(n), keywords=tr(tool.line), listed=False))
+                                        lambda n=tool.page: self.open_page(n), keywords=tr(tool.line), listed=False,
+                                    later=True))
         for tool in all_tools.coming():
             commands.append(Command(tr(tool.name), tr("Coming soon"), ic(tool.icon),
-                                    lambda n=tool.page: self.open_page(n), keywords=tr(tool.line)))
+                                    lambda n=tool.page: self.open_page(n), keywords=tr(tool.line), later=True))
         # settings: each tab and page, then each setting on them, found by its words
         tab_of = {}
         for first, text, pages in self.settings_tab_list:
@@ -2300,7 +2302,8 @@ class MainWindow(QWidget):
 
     def _accent_dot(self) -> QLabel:
         dot = QLabel()
-        dot.setPixmap(icons.pixmap("add", 16, self.c.theme.muted, self.devicePixelRatioF()))
+        # (a tick, not a "+": a "+" by a line looked like a button that opens it, and did nothing)
+        dot.setPixmap(icons.pixmap("checkmark", 16, self.c.theme.muted, self.devicePixelRatioF()))
         dot.setFixedWidth(18)
         self._dots.append(dot)
         return dot
@@ -2536,6 +2539,8 @@ class MainWindow(QWidget):
         show = sec is not None and name != sec.page and not editing
         if show != self.one_head.isVisibleTo(self):
             self.one_head.setVisible(show)
+        if hasattr(self, "back_btn"):  # (the line's own "← Files" is the way back: not a second arrow over it)
+            self.back_btn.setVisible(not show)
 
     def _one_head_settings(self):
         """Settings on the line over a tool's page: that tool's settings."""
@@ -4131,7 +4136,7 @@ class MainWindow(QWidget):
 
     def _about(self) -> QWidget:
         from .atomic.widgets import GlowPanel
-        w, lay = page(tr("About"))
+        w, lay = page(tr("About Rakiza Core"))
         hero = GlowPanel()
         top = QHBoxLayout(hero)
         top.setContentsMargins(0, 6, 0, 8)
@@ -4780,7 +4785,7 @@ class MainWindow(QWidget):
             self.preview.theme = t
             self.preview.update()
         for dot in self._dots:
-            dot.setPixmap(icons.pixmap("add", 16, t.muted, dpr))
+            dot.setPixmap(icons.pixmap("checkmark", 16, t.muted, dpr))
         for gear in self._gears:
             gear.setIcon(icons.icon("settings", t.text))
         if self.built("Updates"):

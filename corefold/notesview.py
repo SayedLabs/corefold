@@ -59,7 +59,7 @@ class NotesBlock(QWidget):
                 row = QHBoxLayout()
                 row.setSpacing(10)
                 dot = QLabel()
-                dot.setPixmap(icons.pixmap("add", 14, accent, dpr))
+                dot.setPixmap(icons.pixmap("checkmark", 14, accent, dpr))  # (not a "+": it looked clickable)
                 dot.setFixedWidth(16)
                 row.addWidget(dot, 0, Qt.AlignTop)
                 row.addWidget(_text(line), 1)

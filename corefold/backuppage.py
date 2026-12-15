@@ -28,7 +28,6 @@ KEEP = ((30, "A month"), (90, "Three months"), (365, "A year"))
 PROBLEMS = ("Add the folders to keep safe", "Choose where the backup goes", "The backup drive isn't connected",
             "The backup can't go inside a folder it keeps safe", "A folder to keep safe can't be inside the backup",
             "The backup drive is full", "Stopped", "Not backed up yet")
-RUNNING = {"backup": "Backing up…", "restore": "Putting files back…", "check": "Checking every copy…"}
 COMMON = (("Documents", "Documents"), ("Pictures", "Pictures"), ("Desktop", "Desktop"), ("Music", "Music"),
           ("Videos", "Videos"))
 
@@ -256,7 +255,8 @@ class BackupPage(QWidget):
             self.failed_show.setVisible(bool(p.last_failed_paths))
         if running:
             kind = getattr(self.c, "drive_backup_kind", lambda: "backup")()
-            self.status.setText(tr(RUNNING.get(kind if isinstance(kind, str) else "backup", RUNNING["backup"])))
+            self.status.setText({"restore": tr("Putting files back…"),
+                                 "check": tr("Checking every copy…")}.get(kind, tr("Backing up…")))
             return
         if p.last:
             when = datetime.datetime.fromtimestamp(p.last)
