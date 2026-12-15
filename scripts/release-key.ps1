@@ -158,8 +158,11 @@ function DoMake {
         "The main key is already there ($MainKey): it's kept as it is."
     } else {
         $xml = NewKeyXml
-        [IO.File]::WriteAllText($MainKey, (LockForMe $xml))
-        [IO.File]::WriteAllText($MainPub, (ModulusOf $xml))
+        $modulus = ModulusOf $xml
+        $locked = LockForMe $xml
+        if ((UnlockForMe $locked) -ne $xml) { throw "the main key couldn't be read back: nothing was made" }
+        [IO.File]::WriteAllText($MainPub, $modulus)
+        [IO.File]::WriteAllText($MainKey, $locked)
         "Made the main key: $MainKey (only this Windows account can use it)."
     }
     if (Test-Path -LiteralPath $SparePub) {
