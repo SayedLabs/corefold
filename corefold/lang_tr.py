@@ -3682,9 +3682,6 @@ STRINGS: dict[str, str] = {
     "More ({count})": "Daha fazla ({count})",
     "Fewer": "Daha az",
     "Pick a tool above to see its choices here.": "Seçeneklerini burada görmek için yukarıdan bir araç seçin.",
-    "Tool library": "Araç kitaplığı",
-    "Available": "Kullanılabilir",
-    "Upcoming": "Yakında",
     "Explore upcoming features": "Yakında gelecek özellikleri keşfedin",
     "{count} tools": "{count} araç",
     "Tools for these files": "Bu dosyalar için araçlar",
@@ -3760,4 +3757,6 @@ STRINGS: dict[str, str] = {
     "This pattern repeats a repeat, like (a+)+, and could take minutes on one name. Write it more simply.": "Bu desen (a+)+ gibi bir tekrarı tekrarlıyor ve tek bir adda dakikalar sürebilir. Daha basit yazın.",
     "This map is from {when}. What changed while Rakiza Core was closed isn't in it: Look again makes a fresh one.": "Bu harita son seferden ({when}). Rakiza Core kapalıyken değişenler içinde yok: Yeniden bak yeni bir harita oluşturur.",
     "About Rakiza Core": "Rakiza Core hakkında",
+    "Upcoming features": "Yakında gelecek özellikler",
+    "Back to the tools": "Araçlara dön",
 }

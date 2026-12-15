@@ -3682,9 +3682,6 @@ STRINGS: dict[str, str] = {
     "More ({count})": "Plus ({count})",
     "Fewer": "Moins",
     "Pick a tool above to see its choices here.": "Choisissez un outil ci-dessus pour voir ses options ici.",
-    'Tool library': "Bibliothèque d'outils",
-    "Available": "Disponibles",
-    "Upcoming": "À venir",
     "Explore upcoming features": "Découvrir les fonctions à venir",
     "{count} tools": "{count} outils",
     "Tools for these files": "Outils pour ces fichiers",
@@ -3760,4 +3757,6 @@ STRINGS: dict[str, str] = {
     "This pattern repeats a repeat, like (a+)+, and could take minutes on one name. Write it more simply.": "Ce motif répète une répétition, comme (a+)+, et pourrait prendre des minutes sur un seul nom. Écrivez-le plus simplement.",
     "This map is from {when}. What changed while Rakiza Core was closed isn't in it: Look again makes a fresh one.": "Cette carte date de la dernière fois ({when}). Ce qui a changé pendant que Rakiza Core était fermé n'y figure pas : Examiner à nouveau en fait une nouvelle.",
     "About Rakiza Core": "À propos de Rakiza Core",
+    "Upcoming features": "Fonctionnalités à venir",
+    "Back to the tools": "Retour aux outils",
 }
