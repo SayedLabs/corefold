@@ -1,8 +1,9 @@
 """Rakiza Core Files: one workspace for every Files tool.
 
-At the top: the page's name, Add files, one box to find a tool and All tools. On the left: the list of files (a
-box to tick each, its name, type, size and how it's doing) with a place under it to drop more, and the tool
-library under that (a tile for each tool, by category, with what's coming on its own tab). On the right: the
+At the top, one line: the page's name, one box to find a tool, ⋯ (every tool by category, switching tools on or
+off) and Add files. On the left: the list of files (a box to tick each, its name, type, size and how it's doing)
+with a place under it to drop more (with nothing added, one slim strip), and the tool library under that (a tile
+for each tool, by category; what's coming is a link at its end). On the right: the
 files selected and the tools that fit them; the tool picked shows its choices and one big button that starts it.
 Across the bottom: Activity, the operations started, as they go, with what came out.
 
@@ -149,6 +150,7 @@ QWidget#filesWorkspace QPushButton#link {{ background: transparent; border: none
         font-weight: 600; text-align: {lead}; }}
 QWidget#filesWorkspace QPushButton#link:hover {{ text-decoration: underline; }}
 QFrame#filesCard {{ background: {p.surface.name()}; border: 1px solid {p.border.name()}; border-radius: 14px; }}
+QFrame#filesCard[bare="true"] {{ background: transparent; border: none; }}
 QLabel#libTitle {{ font-size: 16px; font-weight: 700; }}
 QFrame#vline {{ background: {p.line_strong.name()}; }}
 QFrame#libTile {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 12px; }}
@@ -628,8 +630,8 @@ class FileTable(QTreeWidget):
 
 
 class DropArea(QFrame):
-    """Under the list, a dashed place to drop more (or click to pick them). With nothing added yet it takes the
-    whole card, with buttons to choose files or a folder."""
+    """Under the list, a dashed place to drop more (or click to pick them). With nothing added yet it's one slim
+    strip: what to do on one side, Choose a folder and Paste on the other, so the tools show right under it."""
 
     def __init__(self, ws: "FilesWorkspace"):
         super().__init__()
@@ -637,44 +639,36 @@ class DropArea(QFrame):
         self.setObjectName("dropArea")
         self.setCursor(Qt.PointingHandCursor)
         self.setAccessibleName(tr("Drop more files here"))
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
-        lay.setSpacing(8)
-        lay.addStretch()
+        self.line = QHBoxLayout(self)
+        self.line.setContentsMargins(14, 10, 14, 10)
+        self.line.setSpacing(12)
+        self.line.addStretch()          # (0: centres the small line; nothing with the strip)
         self.icon = QLabel()
         self.icon.setAlignment(Qt.AlignCenter)
         self.icon.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.line = QHBoxLayout()
-        self.line.setSpacing(10)
-        self.line.addStretch()
+        self.line.addWidget(self.icon, 0, Qt.AlignVCenter)
         self.small_icon = QLabel()
         self.small_icon.setPixmap(icons.pixmap("arrow_download", 20, t.tokens.muted, self.devicePixelRatioF() or 1.0))
         self.small_icon.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.line.addWidget(self.small_icon)
+        self.line.addWidget(self.small_icon, 0, Qt.AlignVCenter)
+        words = QVBoxLayout()
+        words.setSpacing(1)
         self.words = _label(tr("Drop more files here"), "muted")
         self.words.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.line.addWidget(self.words)
-        self.folder_link = _button(tr("Add a folder"), "link", lambda: ws.add_folder())
-        self.line.addWidget(self.folder_link)
-        self.line.addStretch()
-        lay.addWidget(self.icon)
-        lay.addLayout(self.line)
-        self.sub = _label(tr("Or pick them on your PC. Nothing is uploaded."), "subtle")
-        self.sub.setAlignment(Qt.AlignCenter)
+        words.addWidget(self.words)
+        self.sub = _label(tr("Or pick them on your PC. Nothing is uploaded."), "subtle", wrap=True)
         self.sub.setAttribute(Qt.WA_TransparentForMouseEvents)
-        lay.addWidget(self.sub)
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        row.addStretch()
+        words.addWidget(self.sub)
+        self.line.addLayout(words, 0)
+        self.folder_link = _button(tr("Add a folder"), "link", lambda: ws.add_folder())
+        self.line.addWidget(self.folder_link, 0, Qt.AlignVCenter)
+        self.line.addStretch()          # (5)
         self.files_btn = _button(tr("Choose files…"), "primary", lambda: ws.add_files())
         self.folder_btn = _button(tr("Choose a folder…"), None, lambda: ws.add_folder())
         self.paste_btn = _button(tr("Paste (Ctrl + V)"), None, lambda: ws.c.paste())
         for b in (self.files_btn, self.folder_btn, self.paste_btn):
             b.setMinimumHeight(34)
-            row.addWidget(b)
-        row.addStretch()
-        lay.addLayout(row)
-        lay.addStretch()
+            self.line.addWidget(b, 0, Qt.AlignVCenter)
         self.big = None
         self.set_big(False)
 
@@ -684,11 +678,11 @@ class DropArea(QFrame):
         self.big = big
         t = self.ws.t
         dpr = self.devicePixelRatioF() or 1.0
-        self.icon.setPixmap(icons.soft_tile("arrow_download", 48, QColor(_gold(t)), dpr))
+        self.icon.setPixmap(icons.soft_tile("arrow_download", 40, QColor(_gold(t)), dpr))
         self.icon.setVisible(big)
         self.small_icon.setVisible(not big)
         self.words.setText(tr("Drop files or folders here") if big else tr("Drop more files here"))
-        self.words.setObjectName("h2" if big else "muted")
+        self.words.setObjectName("strong" if big else "muted")
         self.words.style().unpolish(self.words)
         self.words.style().polish(self.words)
         self.folder_link.setVisible(not big)
@@ -697,9 +691,17 @@ class DropArea(QFrame):
             b.setVisible(big)
         # (Add files sits right above it, the one main button of the page: no second one here)
         self.files_btn.setVisible(False)
-        self.setMinimumHeight(168 if big else 56)
+        self.line.setStretch(0, 0 if big else 1)   # (the strip starts at the edge; the small line is centred)
+        self.setMinimumHeight(72 if big else 56)
         self.setMaximumHeight(16777215 if big else 64)
-        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum if big else QSizePolicy.Expanding)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if self.big:  # (a narrow strip: the buttons go, the whole strip still picks files when clicked)
+            roomy = self.width() > 560
+            for b in (self.folder_btn, self.paste_btn):
+                b.setVisible(roomy)
 
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and self.rect().contains(e.position().toPoint()):
@@ -1855,40 +1857,8 @@ class ToolLibrary(QFrame):
         self.query = ""
         self.tab = "now"
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(18, 14, 14, 16)
+        lay.setContentsMargins(18, 16, 14, 14)
         lay.setSpacing(12)
-        head = QHBoxLayout()
-        head.setSpacing(12)
-        head.addWidget(_label(tr("Tool library"), "libTitle"))
-        seg = QFrame()
-        seg.setObjectName("segmented")
-        sl = QHBoxLayout(seg)
-        sl.setContentsMargins(3, 3, 3, 3)
-        sl.setSpacing(2)
-        self.tabs = QButtonGroup(self)
-        self.tab_buttons = {}
-        for key, words_ in (("now", tr("Available")), ("soon", tr("Upcoming"))):
-            b = QPushButton(words_)
-            b.setObjectName("segment")
-            b.setCheckable(True)
-            b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _=False, k=key: self.show_tab(k))
-            self.tabs.addButton(b)
-            self.tab_buttons[key] = b
-            sl.addWidget(b)
-        head.addWidget(seg)
-        self.sep = _vline()
-        head.addWidget(self.sep)
-        self.explore = _button(tr("Explore upcoming features"), "link", lambda: ws.w.open_page("Soon"))
-        self.explore.setIcon(icons.icon("arrow_left" if is_rtl() else "arrow_right", _gold(self.t)))
-        self.explore.setLayoutDirection(Qt.LeftToRight if is_rtl() else Qt.RightToLeft)  # (the arrow after the words)
-        self.explore.setIconSize(QSize(14, 14))
-        head.addWidget(self.explore)
-        head.addStretch()
-        self.manage_btn = _icon_button("settings", self.t.tokens.muted, tr("Switch tools on or off"),
-                                       lambda: self.show_tab("manage" if self.tab != "manage" else "now"))
-        head.addWidget(self.manage_btn)
-        lay.addLayout(head)
         from .atomic.widgets import FlowLayout
         self.chips_box = QWidget()
         chips = FlowLayout(self.chips_box, spacing=8)
@@ -1909,6 +1879,14 @@ class ToolLibrary(QFrame):
         self.body_lay.setContentsMargins(0, 0, 0, 0)
         self.body_lay.setSpacing(8)
         lay.addWidget(self.body)
+        # (at its end: what's coming to Files, and back again; switching tools on or off is under ⋯)
+        foot = QHBoxLayout()
+        foot.addStretch()
+        self.explore = _button(tr("Upcoming features"), "link", self._explore)
+        self.explore.setIconSize(QSize(14, 14))
+        self.explore.setLayoutDirection(Qt.LeftToRight if is_rtl() else Qt.RightToLeft)  # (the arrow after the words)
+        foot.addWidget(self.explore)
+        lay.addLayout(foot)
         self.search = ws.find   # (one box finds a tool: the one at the top)
         self.show_tab(ws.state.library if ws.state.library in ("now", "soon", "manage") else "now")
 
@@ -1916,12 +1894,22 @@ class ToolLibrary(QFrame):
         self.category = key
         self.fill()
 
+    def _explore(self):
+        self.show_tab("now" if self.tab != "now" else "soon")
+        self.ws.scroll.ensureWidgetVisible(self)
+
     def show_tab(self, tab: str):
+        """What the library shows: the tools ("now"), what's coming to Files ("soon") or the switches ("manage")."""
         self.tab = tab
         self.ws.state.library = tab
-        for key, b in self.tab_buttons.items():
-            b.setChecked(key == tab)
         self.chips_box.setVisible(tab == "now" and not self.query)
+        back = tab != "now"
+        self.explore.setText(tr("Back to the tools") if back else tr("Upcoming features"))
+        self.explore.setIcon(icons.icon(("arrow_right" if is_rtl() else "arrow_left") if back else
+                                        ("arrow_left" if is_rtl() else "arrow_right"), _gold(self.t)))
+        self.explore.setLayoutDirection((Qt.RightToLeft if is_rtl() else Qt.LeftToRight) if back else
+                                        (Qt.LeftToRight if is_rtl() else Qt.RightToLeft))
+        self.explore.setVisible(tab != "manage" and not self.query)
         self.fill()
 
     def set_query(self, text: str):
@@ -1930,6 +1918,7 @@ class ToolLibrary(QFrame):
             self.show_tab("now")
             return
         self.chips_box.setVisible(self.tab == "now" and not self.query)
+        self.explore.setVisible(self.tab != "manage" and not self.query)
         self.fill()
 
     def matches(self) -> list[ft.FileTool]:
@@ -2026,9 +2015,6 @@ class ToolLibrary(QFrame):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        roomy = self.width() > 640
-        self.explore.setVisible(roomy)  # (also in All tools)
-        self.sep.setVisible(roomy)
         self._size_tiles()
 
     def _manage(self):
@@ -2107,12 +2093,11 @@ class FilesWorkspace(QWidget):
         left = QVBoxLayout(self.left_box)
         left.setContentsMargins(0, 0, 0, 0)
         left.setSpacing(12)
-        left.addLayout(self._toolbar())
         self.files_card = self._files_card()
-        left.addWidget(self.files_card, 1)
+        left.addWidget(self.files_card, 0)
         self.library = ToolLibrary(self)
         left.addWidget(self.library)
-        left.addStretch(0)  # (with files listed, room left over goes under the library, not into the list)
+        left.addStretch(1)  # (room left over goes under the library, not into the list)
         self.left_lay = left
         body.addWidget(self.left_box, 1)
         self.center = self.files_card  # (what the side panel sits beside)
@@ -2133,42 +2118,41 @@ class FilesWorkspace(QWidget):
     # ---- the parts
 
     def _header(self) -> QWidget:
+        """One line: the page's name, the box that finds a tool, ⋯ (every tool by category, switching tools on or
+        off, what's coming) and Add files, the page's one main button."""
+        t = self.t
         box = QWidget()
         head = QHBoxLayout(box)
         head.setContentsMargins(0, 0, 0, 0)
-        head.setSpacing(14)
-        head.addWidget(_tile("folder", 48, self.t), 0, Qt.AlignVCenter)
+        head.setSpacing(10)
+        head.addWidget(_tile("folder", 48, t), 0, Qt.AlignVCenter)
         words = QVBoxLayout()
         words.setSpacing(0)
         words.addWidget(_label(tr(self.sec.name), "h1"))
-        words.addWidget(_label(tr("One workspace for all your files"), "muted", wrap=True))
-        head.addLayout(words, 1)
-        # (the page's one main button, on the heading's line as in the other big apps)
-        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(_brand(self.t)[1]))
-        head.addWidget(self.add_btn, 0, Qt.AlignVCenter)
-        return box
-
-    def _toolbar(self) -> QHBoxLayout:
-        t = self.t
-        bar = QHBoxLayout()
-        bar.setSpacing(10)
+        self.subtitle = _label(tr("One workspace for all your files"), "muted")
+        self.subtitle.setMinimumWidth(1)  # (never makes the line wider than the window; it goes when there's no room)
+        words.addWidget(self.subtitle)
+        head.addLayout(words, 0)
+        head.addSpacing(8)
         self.find = QLineEdit()
         self.find.setObjectName("toolSearch")
-        self.find.setPlaceholderText(tr("Search tools (e.g., merge, compress, convert)"))
+        self.find.setPlaceholderText(tr("Find a tool"))
         self.find.setAccessibleName(tr("Find a tool"))
         self.find.setClearButtonEnabled(True)
         self.find.addAction(icons.icon("search", t.tokens.muted), QLineEdit.LeadingPosition)
-        self.find.setMinimumWidth(160)
+        self.find.setMinimumWidth(140)
         self.find.textChanged.connect(self._find)
         self.find.returnPressed.connect(self._find_enter)
-        self.all_btn = _button(tr("All tools"), "allTools", self._all_menu, "chevron_down", t.text)
-        self.all_btn.setLayoutDirection(Qt.RightToLeft if not is_rtl() else Qt.LeftToRight)  # (its arrow after the words)
+        head.addWidget(self.find, 1, Qt.AlignVCenter)
+        # (narrow window: the side panel folds away and this brings it back)
         self.tools_btn = _button(tr("Tools"), "allTools", self._toggle_panel, "puzzle_piece", t.text)
         self.tools_btn.setCheckable(True)
-        bar.addWidget(self.find, 1)
-        bar.addWidget(self.all_btn)
-        bar.addWidget(self.tools_btn)
-        return bar
+        head.addWidget(self.tools_btn, 0, Qt.AlignVCenter)
+        self.all_btn = _icon_button("more_horizontal", t.tokens.muted, tr("All tools"), self._all_menu, 38)
+        head.addWidget(self.all_btn, 0, Qt.AlignVCenter)
+        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(_brand(t)[1]))
+        head.addWidget(self.add_btn, 0, Qt.AlignVCenter)
+        return box
 
     def _all_menu(self):
         """All tools, by category (every PDF action and the archive tools too), as a menu under the button."""
@@ -2189,7 +2173,7 @@ class FilesWorkspace(QWidget):
         menu.addAction(icons.icon("sparkle", self.t.tokens.text), tr("Explore upcoming features"),
                        lambda: self.w.open_page("Soon"))
         self._menu = menu
-        menu.popup(self.all_btn.mapToGlobal(QPoint(0, self.all_btn.height() + 4)))
+        sheet.menu(menu, self.all_btn)  # (inside the window, like every other menu)
 
     def _files_card(self) -> QFrame:
         card = QFrame()
@@ -2218,9 +2202,13 @@ class FilesWorkspace(QWidget):
         has = bool(self.state.items)
         self.table.setVisible(has)
         self.drop.set_big(not has)
-        if hasattr(self, "left_lay"):
-            self.left_lay.setStretch(1, 0 if has else 1)
-            self.left_lay.setStretch(self.left_lay.count() - 1, 1 if has else 0)
+        # (empty, the card is just the slim strip and the tools come right under it)
+        self.files_card.setMinimumHeight(200 if has else 0)
+        if self.files_card.property("bare") != (not has):  # (empty: the strip alone, no card around it)
+            self.files_card.setProperty("bare", not has)
+            self.files_card.layout().setContentsMargins(*((8, 4, 8, 10) if has else (0, 0, 0, 0)))
+            self.files_card.style().unpolish(self.files_card)
+            self.files_card.style().polish(self.files_card)
         self._fill_table()
         self._fit_table()
         self._fit_panel()
@@ -2569,13 +2557,14 @@ class FilesWorkspace(QWidget):
             back.setVisible(narrow)
 
     def _fit_toolbar(self):
-        """Narrow: the toolbar's buttons keep only their icons (none is ever cut short)."""
-        tight = self.width() < 560
-        for b, words in ((self.all_btn, tr("All tools")), (self.tools_btn, tr("Tools"))):
-            b.setText("" if tight else words)
-            b.setAccessibleName(words)
-            b.setToolTip(words if tight else "")
-        self.find.setPlaceholderText(tr("Find a tool") if tight or self.find.width() < 330 else
+        """Narrow: Tools keeps only its icon and the line under the page's name goes (nothing is cut short)."""
+        tight = self.width() < 720
+        words = tr("Tools")
+        self.tools_btn.setText("" if tight else words)
+        self.tools_btn.setAccessibleName(words)
+        self.tools_btn.setToolTip(words if tight else "")
+        self.subtitle.setVisible(self.width() >= 800)
+        self.find.setPlaceholderText(tr("Find a tool") if self.find.width() < 330 else
                                      tr("Search tools (e.g., merge, compress, convert)"))
 
     def eventFilter(self, obj, e):

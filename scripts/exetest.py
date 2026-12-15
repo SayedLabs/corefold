@@ -155,8 +155,8 @@ try:
                     if check(bool(lib), f"{sec.name} has All tools"):
                         click(lib[0])
                         time.sleep(0.8)
-                        manage = [b for b in win.descendants(control_type="Button")
-                                  if b.window_text() == "Switch tools on or off"]
+                        # (⋯ opens its menu inside the window: a row, whatever kind of control it is)
+                        manage = [b for b in win.descendants() if b.window_text() == "Switch tools on or off"]
                 if check(bool(manage), f"{sec.name}'s library can switch tools on or off"):
                     click(manage[0])
                     time.sleep(0.8)

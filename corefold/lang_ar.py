@@ -3755,9 +3755,6 @@ STRINGS: dict[str, str] = {
     "More ({count})": "المزيد ({count})",
     "Fewer": "أقل",
     "Pick a tool above to see its choices here.": "اختر أداة في الأعلى لترى خياراتها هنا.",
-    "Tool library": "مكتبة الأدوات",
-    "Available": "المتاحة",
-    "Upcoming": "القادمة",
     "Explore upcoming features": "استكشف الميزات القادمة",
     "{count} tools": "{count} أداة",
     "One workspace for all your files": "مساحة عمل واحدة لكل ملفاتك",
@@ -3833,4 +3830,6 @@ STRINGS: dict[str, str] = {
     "This pattern repeats a repeat, like (a+)+, and could take minutes on one name. Write it more simply.": "يكرّر هذا النمط تكرارًا داخل تكرار، مثل (a+)+، وقد يستغرق دقائق مع اسم واحد. اكتبه بشكل أبسط.",
     "This map is from {when}. What changed while Rakiza Core was closed isn't in it: Look again makes a fresh one.": "هذه الخريطة من آخر مرة ({when}). ما تغيّر أثناء إغلاق ركيزة كور ليس فيها، و«إعادة الفحص» تصنع خريطة جديدة.",
     "About Rakiza Core": "عن ركيزة كور",
+    "Upcoming features": "الميزات القادمة",
+    "Back to the tools": "العودة إلى الأدوات",
 }

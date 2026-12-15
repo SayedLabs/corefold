@@ -253,8 +253,9 @@ def switch_cards(w, sec_page):
     if not cards and sec.one_tool and w.current_page() == sec_page:  # (Files: in its tool library, "Switch tools on or off")
         ws = getattr(w, "files_workspace", None)
         if check(ws is not None, f"{sec_page} has its workspace"):
-            if check(ws.library.manage_btn.isVisible(), f"{sec_page}'s tools can be switched on or off"):
-                click(ws.library.manage_btn)
+            # (under ⋯ at the top: its menu's "Switch tools on or off")
+            if check(ws.all_btn.isVisible(), f"{sec_page}'s tools can be switched on or off"):
+                ws.open_library("manage")
                 settle(0.3)
             cards = {card.tool.id: card for card in ws.library.findChildren(ToolSwitchCard)}
     return cards

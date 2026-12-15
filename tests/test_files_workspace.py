@@ -486,3 +486,40 @@ def test_every_pdf_tool_that_asks_shows_its_choices_in_the_panel(window, files, 
         qtbot.waitUntil(lambda seen=seen: "dlg" in seen, timeout=5000)
         assert seen["dlg"] == want
         qtbot.waitUntil(lambda: ws.panel.inline is None, timeout=2000)
+
+
+# ---- the page's top: one quiet line, a slim strip to drop files, what's coming at the library's end
+
+def test_one_line_at_the_top_and_a_slim_strip(window, files, monkeypatch):
+    w = window
+    ws = w.files_workspace
+    QApplication.processEvents()
+    # (the box that finds a tool, ⋯ and Add files share the page name's line)
+    head = ws.find.parentWidget()
+    assert ws.all_btn.parentWidget() is head and ws.add_btn.parentWidget() is head
+    assert abs(ws.find.geometry().center().y() - ws.add_btn.geometry().center().y()) <= 2
+    # (nothing added: the strip is short, the tools start right under it)
+    assert not w.c.files_work.items and ws.drop.big
+    assert ws.drop.height() <= 110
+    assert ws.library.geometry().top() < ws.drop.mapTo(ws.body_host, ws.drop.rect().bottomLeft()).y() + 60
+    # (no tabs in the library: what's coming is the link at its end, and back again)
+    assert ws.library.explore.text() == "Upcoming features"
+    ws.library.explore.click()
+    assert ws.library.tab == "soon" and ws.library.explore.text() == "Back to the tools"
+    ws.library.explore.click()
+    assert ws.library.tab == "now"
+    # (⋯ holds every tool by category and switching tools on or off; it opens inside the window)
+    from corefold import sheet
+    seen = {}
+
+    def pick(at, rows, **_kw):
+        seen["rows"] = [r.text for r in rows]
+        return next(r for r in rows if r.text == "Switch tools on or off")
+    monkeypatch.setattr(sheet, "pick", pick)
+    ws.all_btn.click()
+    assert "Switch tools on or off" in seen["rows"] and "Explore upcoming features" in seen["rows"]
+    assert ws.library.tab == "manage"
+    # (files added: the strip becomes the small line under the list, inside its card)
+    w.c.files_work.add([files / "photo.jpg"])
+    QApplication.processEvents()
+    assert not ws.drop.big and ws.table.isVisible()
