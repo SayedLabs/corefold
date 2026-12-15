@@ -3361,6 +3361,11 @@ def main() -> int:
     icon_path = resource("assets", "icon.png")
     if icon_path.exists():
         icon = QIcon(str(icon_path))
+        # (the logo's own small pictures for the tray, the taskbar and the title bar: the big one made smaller
+        # turns the Ruqaa word into a smudge)
+        small = resource("assets", "icon-small")
+        for f in sorted(small.glob("icon-*.png")) if small.is_dir() else []:
+            icon.addFile(str(f))
     else:
         pm = QPixmap(32, 32)
         pm.fill()

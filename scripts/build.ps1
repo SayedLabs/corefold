@@ -283,7 +283,7 @@ Write-Host "== Packaging app"
 if (Test-Path "dist\RakizaCore") { Remove-Item "dist\RakizaCore" -Recurse -Force }
 & $VPy -m PyInstaller --noconfirm --clean --windowed --name RakizaCore `
     --icon assets\icon.ico --version-file version_info.txt `
-    --add-data "assets\icon.png;assets" --add-data "assets\sounds;assets\sounds" `
+    --add-data "assets\icon.png;assets" --add-data "assets\icon-small;assets\icon-small" --add-data "assets\sounds;assets\sounds" `
     --add-data "assets\release-notes;assets\release-notes" --add-data "assets\fonts;assets\fonts" @ModelArgs `
     --collect-submodules corefold --collect-all pi_heif --collect-all zxingcpp --collect-all pypdfium2 --collect-binaries onnxruntime --collect-all winrt --collect-submodules zstandard --collect-submodules paramiko `
     --exclude-module tkinter --exclude-module PySide6.QtQml --exclude-module PySide6.QtQuick `
