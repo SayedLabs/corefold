@@ -276,7 +276,11 @@ class RenamePage(QWidget):
         for w in (self.start, self.step, self.start_label, self.order, self.order_label):
             w.setVisible(numbers)
         problem = renamer.pattern_problem(p)
-        self.pattern_note.setText(tr("This pattern can't be read: {why}", why=ltr(problem)) if problem else "")
+        if problem == renamer.RISKY:
+            self.pattern_note.setText(tr("This pattern repeats a repeat, like (a+)+, and could take minutes on one "
+                                         "name. Write it more simply."))
+        else:
+            self.pattern_note.setText(tr("This pattern can't be read: {why}", why=ltr(problem)) if problem else "")
         self.pattern_note.setVisible(bool(problem))
 
     def _changed(self, *_):
@@ -486,7 +490,9 @@ class RenamePage(QWidget):
             self.update_list()
 
         # (every file goes to the job, not just the ones that change: the numbers count them all, in the same order)
-        self.c.start_job(rename_tool(), [r.old for r in self.rows], self.params(), then=done)
+        # (and the names shown go with it, so they're the ones used even if a file changed since: see rename_files)
+        p = {**self.params(), "pairs": [(str(o), str(n)) for o, n in pairs]}
+        self.c.start_job(rename_tool(), [r.old for r in self.rows], p, then=done)
 
     def refresh(self):
         if self.files:

@@ -1073,6 +1073,7 @@ class Controller(QObject):
         self._quick_tool()
         self._awake_tool()
         self._peek_tool()
+        self.finish_renames()
         self.keep_tidy()
         self.keep_clean()
         self.keep_backups()
@@ -1110,6 +1111,28 @@ class Controller(QObject):
                    "happen. Your PC stays on."), linger_ms=12000))
         s.shutdown_at = s.shutdown_planned = ""
         s.save()
+
+    def finish_renames(self):
+        """A renaming cut short last time (Rakiza Core closed, the power went, the drive was pulled out): its files
+        get their old names back, and it's said (renamesafe.py)."""
+        from . import renamesafe, work
+        try:
+            if not any(renamesafe.notes_folder().glob("rename-*.json")):
+                return
+        except OSError:
+            return
+
+        def done(result):
+            if isinstance(result, Exception):
+                log.warning("couldn't finish an unfinished renaming: %s", result)
+                return
+            back, _left = result
+            if back:
+                self.toast.notify(tr("File names put back"),
+                                  tr("A renaming didn't finish last time, so {count} files have their old names again.",
+                                     count=back), linger_ms=12000)
+        work.run(lambda _p: renamesafe.finish_unfinished(), lambda _: None, done, name="corefold-rename-finish",
+                 busy=True)
 
     def start_later(self, items: list | None = None):
         """Starts the programs put off until a minute after sign-in (Rakiza Core Startup), one by one."""
@@ -2481,7 +2504,7 @@ class Controller(QObject):
         win.activateWindow()
 
     # params that only make sense for the files they were chosen for (or are secret) aren't kept
-    NOT_REPEATED = {"password", "new_password", "pages", "passwords"}
+    NOT_REPEATED = {"password", "new_password", "pages", "passwords", "pairs"}
 
     def remember_action(self, tool: Tool, params: dict, rename: dict):
         if tool.key.startswith("pdftool:"):  # (Rakiza Core PDF's page: "Do it again" stays the Converter's)
