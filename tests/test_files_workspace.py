@@ -523,3 +523,19 @@ def test_one_line_at_the_top_and_a_slim_strip(window, files, monkeypatch):
     w.c.files_work.add([files / "photo.jpg"])
     QApplication.processEvents()
     assert not ws.drop.big and ws.table.isVisible()
+
+
+def test_switches_are_the_last_row_under_the_dots(window):
+    """(End, then Enter, in ⋯'s menu opens the switches: how the test of the built app reaches them)"""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    ws = window.files_workspace
+    ws.library.show_tab("now")
+
+    def keys():
+        panel = QApplication.focusWidget()
+        QTest.keyClick(panel, Qt.Key_End)
+        QTest.keyClick(panel, Qt.Key_Return)
+    QTimer.singleShot(150, keys)
+    ws.all_btn.click()
+    assert ws.library.tab == "manage"

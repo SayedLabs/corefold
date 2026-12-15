@@ -2168,10 +2168,11 @@ class FilesWorkspace(QWidget):
                 sub.addAction(icons.icon(tool.icon, self.t.tokens.text), tr(tool.name),
                               lambda i=tool.id: self.choose_tool(i))
         menu.addSeparator()
-        menu.addAction(icons.icon("settings", self.t.tokens.text), tr("Switch tools on or off"),
-                       lambda: self.open_library("manage"))
         menu.addAction(icons.icon("sparkle", self.t.tokens.text), tr("Explore upcoming features"),
                        lambda: self.w.open_page("Soon"))
+        # (last, where End on the keyboard lands)
+        menu.addAction(icons.icon("settings", self.t.tokens.text), tr("Switch tools on or off"),
+                       lambda: self.open_library("manage"))
         self._menu = menu
         sheet.menu(menu, self.all_btn)  # (inside the window, like every other menu)
 
