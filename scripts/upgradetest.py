@@ -45,8 +45,8 @@ OUT = Path(sys.argv[2]).resolve()
 OLD_SETUPS = [Path(p).resolve() for p in sys.argv[3:]]
 
 
-# The older releases are downloaded under the installer name they had (later releases carry a copy under it too)
-OLD_SETUP_RE = r"Corefold-Setup-"  # keep-name
+# The older releases are downloaded under the installer name they had (the earlier name up to 1.19)
+OLD_SETUP_RE = r"(?:Corefold|RakizaCore)-Setup-"  # keep-name
 
 
 def _version_of(setup: Path) -> tuple[int, ...]:
