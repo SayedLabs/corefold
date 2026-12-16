@@ -14,7 +14,8 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QIcon, QLinearGradient, QPainter, QPainterPath, QPen,
+                           QRadialGradient)
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLayout, QLabel, QListView,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
@@ -344,8 +345,8 @@ class GlowPanel(QFrame):
 
 
 class InkPanel(QFrame):
-    """Home's welcome: a card in the ink of the Rakiza mark (on paper in light mode; a raised card in dark mode),
-    with light words and the gold main button (see theme.py, QWidget#inkPanel)."""
+    """Home's welcome: in dark mode a pane of glass with a warm glow in its corner (the gold of the Rakiza mark); in
+    light mode a pane of the night sky, with light words and the gold main button (see theme.py, QWidget#inkPanel)."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -356,12 +357,45 @@ class InkPanel(QFrame):
         t = tokens.current()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         path = QPainterPath()
-        path.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS["xl"], RADIUS["xl"])
-        p.fillPath(path, QColor("#1a2420") if not t.dark else t.raised)
+        path.addRoundedRect(box, RADIUS["xl"], RADIUS["xl"])
+        down = QLinearGradient(box.topLeft(), box.bottomLeft())
         if t.dark:
-            p.setPen(QPen(t.line_strong, 1))
-            p.drawPath(path)
+            down.setColorAt(0, t.glass_top or QColor(34, 41, 70, 170))
+            down.setColorAt(1, t.glass_bottom or QColor(22, 27, 48, 185))
+        else:
+            down.setColorAt(0, QColor("#1b2244"))
+            down.setColorAt(1, QColor("#10142b"))
+        p.fillPath(path, down)
+        rtl = self.isRightToLeft()
+        corner = QPointF(box.left() + box.width() * (0.08 if rtl else 0.92), box.top())
+        glow = QRadialGradient(corner, max(box.width() * 0.45, 1.0))
+        warm = QColor("#d9b36a")
+        warm.setAlpha(34 if t.dark else 44)
+        glow.setColorAt(0, warm)
+        warm.setAlpha(0)
+        glow.setColorAt(1, warm)
+        p.fillPath(path, glow)
+        if not t.dark:  # (a few stars in the light mode's pane of night)
+            p.setPen(Qt.NoPen)
+            for fx, fy, size, bright in ((0.62, 0.18, 1.1, 150), (0.71, 0.55, 0.8, 110), (0.83, 0.32, 1.3, 170),
+                                         (0.9, 0.7, 0.8, 90), (0.55, 0.78, 0.7, 80), (0.77, 0.12, 0.7, 100),
+                                         (0.95, 0.22, 0.9, 120), (0.48, 0.3, 0.6, 70)):
+                x = box.left() + box.width() * ((1 - fx) if rtl else fx)
+                p.setBrush(QColor(225, 232, 255, bright))
+                p.drawEllipse(QPointF(x, box.top() + box.height() * fy), size, size)
+        edge = QColor(255, 255, 255, 26 if t.dark else 20)
+        p.setPen(QPen(edge, 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+        rim = QLinearGradient(box.topLeft(), box.topRight())  # (the top edge catches the light, more in the middle)
+        rim.setColorAt(0, QColor(255, 255, 255, 0))
+        rim.setColorAt(0.5, QColor(255, 255, 255, 70 if t.dark else 60))
+        rim.setColorAt(1, QColor(255, 255, 255, 0))
+        p.setPen(QPen(rim, 1))
+        r = RADIUS["xl"]
+        p.drawLine(QPointF(box.left() + r, box.top()), QPointF(box.right() - r, box.top()))
         p.end()
 
 

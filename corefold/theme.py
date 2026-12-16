@@ -306,19 +306,23 @@ def stylesheet(t: Theme, scale: float = 1.0) -> str:
     # (a main button with a menu, like "Add a cloud": its arrow in the button's own text colour, not grey)
     own += ("QPushButton#primary::menu-indicator { image: url(%s); }\n"
             % _chevron_image(p.on_primary, False).replace("\\", "/"))
-    # Home's welcome card (atomic.widgets.InkPanel): ink with light words in light mode, and in both modes its first
-    # quick action is the page's one main button, in the gold of the Rakiza mark
-    gold, gold_hover, ink = "#d9b36a", "#e4c587", "#17201c"
+    # Home's welcome card (atomic.widgets.InkPanel): a pane of the night sky with light words in light mode, and in
+    # both modes its first quick action is the page's one main button, in the gold of the Rakiza mark
+    gold, gold_top, ink = "#d9b36a", "#e8c886", "#151a2d"
     if not p.dark:
-        own += ("QWidget#inkPanel QLabel { color: #f3efe6; }\n"
-                "QWidget#inkPanel QLabel#muted, QWidget#inkPanel QLabel#subtle { color: #b9bdb3; }\n"
-                "QWidget#inkPanel QPushButton#flat { color: #f3efe6; }\n"
+        own += ("QWidget#inkPanel QLabel { color: #eef0f8; }\n"
+                "QWidget#inkPanel QLabel#muted, QWidget#inkPanel QLabel#subtle { color: #b4bbd0; }\n"
+                "QWidget#inkPanel QPushButton#flat { color: #eef0f8; }\n"
                 "QWidget#inkPanel QPushButton#flat:hover { color: %s; }\n"
-                "QWidget#inkPanel QPushButton#quick { background: transparent; color: #f3efe6; border-color: #46504a; }\n"
-                "QWidget#inkPanel QPushButton#quick:hover { background: #24302b; border-color: #5a645e; }\n" % gold)
-    own += ("QWidget#inkPanel QPushButton#quick[lead=\"true\"] { background: %s; color: %s; border-color: %s; }\n"
+                "QWidget#inkPanel QPushButton#quick { background: rgba(255, 255, 255, 14); color: #eef0f8; "
+                "border: 1px solid rgba(255, 255, 255, 30); border-top-color: rgba(255, 255, 255, 52); }\n"
+                "QWidget#inkPanel QPushButton#quick:hover { background: rgba(255, 255, 255, 26); "
+                "border-color: rgba(255, 255, 255, 60); }\n" % gold)
+    own += qss.glass(p, rtl)
+    own += ("QWidget#inkPanel QPushButton#quick[lead=\"true\"] { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+            "stop:0 %s, stop:1 %s); color: %s; border: 1px solid %s; border-top-color: #f3dca8; }\n"
             "QWidget#inkPanel QPushButton#quick[lead=\"true\"]:hover { background: %s; border-color: %s; }\n"
-            % (gold, ink, gold, gold_hover, gold_hover))
+            % (gold_top, gold, ink, gold, gold_top, gold_top))
     return qss.scaled(base + own, scale)
 
 

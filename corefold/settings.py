@@ -95,7 +95,7 @@ def move_old_output_folder(folder: str) -> str:
 # key: English label (shown through tr())
 SHORTCUT_LABELS = {"shift": "Shift", "ctrl+shift": "Ctrl + Shift", "alt": "Alt"}
 ACCENTS = {  # key: (name, colour on light, colour on dark) — from the Rakiza Core design system
-    "ink": ("Ink", "#17201c", "#f2f0e9"),   # the default: calm black/white, so the teal logo is the one colour that stands out
+    "ink": ("Ink", "#151a2d", "#eef0f8"),   # the default: calm black/white, so the teal logo is the one colour that stands out
     "core": ("Teal", "#0f7a6c", "#3fb6a2"),
     "ocean": ("Ocean", "#2b5fd4", "#82a8ff"),
     "grape": ("Grape", "#6b4bd6", "#ac97ff"),

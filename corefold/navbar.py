@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QListWidget, QSt
                                QStyleOptionViewItem, QWidget)
 
 from . import icons
+from .atomic import tokens
 from .theme import mix
 
 ICON_ROLE = Qt.UserRole + 1     # the row's icon in icons.py
@@ -92,7 +93,7 @@ class _Rows(QStyledItemDelegate):
             p.drawRoundedRect(r, 7, 7)
         elif hovered and not selected:  # (the page you're on has a pill that slides, see NavList.paintEvent)
             p.setPen(Qt.NoPen)
-            p.setBrush(mix(nav.ground(), t.text, 0.05))
+            p.setBrush(QColor(255, 255, 255, 12) if t.dark else QColor(255, 255, 255, 150))  # (glass, see-through)
             p.drawRoundedRect(r, 8, 8)
         ink = t.text if (selected or hovered or lifted) else mix(t.text, nav.ground(), 0.25)
         sub = kind == "tool" and not compact
@@ -319,10 +320,9 @@ class NavList(QListWidget):
         """The settled pill: its fill, its words and its icon (the main button's colour, with the gold that
         shows on it)."""
         t = self.theme().tokens
-        fill = QColor(t.primary)
-        words = QColor(t.on_primary)
-        gold = QColor("#d9b36a") if fill.lightnessF() < 0.5 else QColor("#8a5f17")
-        return fill, words, gold
+        # a pane of glass over the sidebar, a little brighter than the rest of it; the usual words, the gold icon
+        fill = QColor(255, 255, 255, 24) if t.dark else QColor(255, 255, 255, 225)
+        return fill, QColor(t.text), QColor(t.gold or t.text)
 
     def ground(self) -> QColor:
         """The colour behind the rows (the window's backdrop, or the page area for the Settings list)."""
@@ -349,7 +349,16 @@ class NavList(QListWidget):
                 sub = index.data(KIND_ROLE) == "tool" and not self.compact()
                 k = 0.0 if sub else self.settled()  # (a tool under its section keeps the soft pill)
                 soft = t.tokens.hover if self.on_canvas else t.tokens.select
-                p.fillPath(path, mix(soft, self.pill_colours()[0], k) if k else soft)
+                if not k:
+                    p.fillPath(path, soft)
+                else:  # (glass: see-through, so it fades in over the soft pill rather than mixing with it)
+                    if k < 1:
+                        p.fillPath(path, tokens.alpha(soft, round(255 * (1 - k))))
+                    glass = self.pill_colours()[0]
+                    p.fillPath(path, tokens.alpha(glass, round(glass.alpha() * k)))
+                    edge = QColor(255, 255, 255, 34) if t.dark else QColor(40, 52, 100, 30)
+                    p.setPen(QPen(tokens.alpha(edge, round(edge.alpha() * k)), 1))
+                    p.drawPath(path)
                 p.end()
         super().paintEvent(e)
 

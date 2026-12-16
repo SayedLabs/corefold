@@ -237,4 +237,103 @@ def scaled(css: str, scale: float) -> str:
     return re.sub(r"(\d+(?:\.\d+)?)pt", lambda m: f"{float(m.group(1)) * scale:.1f}pt", css)
 
 
-__all__ = ["base", "scaled", "alpha"]
+
+
+def glass(p: Palette, rtl: bool = False) -> str:
+    """Glass over the window's sky (atomic/backdrop.py), laid over the rest of the stylesheet: the window and the
+    page area let the sky through, cards and boxes are see-through with a brighter top edge where the light
+    catches them, and buttons and fields are frosted. Popups and menus open in windows of their own, over
+    whatever is behind, so they keep their solid colours."""
+    from .tokens import rgba
+
+    def a(c: QColor, alpha_: int) -> str:
+        return rgba(QColor(c.red(), c.green(), c.blue(), alpha_))
+
+    white, black = QColor("#ffffff"), QColor("#000000")
+    fill = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {rgba(p.glass_top)}, stop:1 {rgba(p.glass_bottom)})")
+    if p.dark:
+        lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 26)}, stop:1 {a(white, 12)})")
+        button, button_hover, button_press = a(white, 14), a(white, 24), a(white, 9)
+        edge, edge_hover = a(white, 26), a(white, 48)
+        field, field_hover = a(QColor("#05070f"), 90), a(QColor("#05070f"), 120)
+        side, chip, handle, handle_hover = a(white, 6), a(white, 18), a(white, 34), a(white, 60)
+        select = a(white, 26)
+    else:
+        lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 245)}, stop:1 {a(white, 205)})")
+        button, button_hover, button_press = a(white, 170), a(white, 235), a(white, 130)
+        edge, edge_hover = a(QColor(40, 52, 100), 34), a(QColor(40, 52, 100), 64)
+        field, field_hover = a(white, 190), a(white, 235)
+        side, chip, handle, handle_hover = a(white, 90), a(QColor(40, 52, 100), 18), a(QColor(40, 52, 100), 50), \
+            a(QColor(40, 52, 100), 90)
+        select = a(QColor(40, 52, 100), 22)
+    top = mix(p.primary, white, 0.14 if p.dark else 0.10)
+    bottom = mix(p.primary, black, 0.08 if p.dark else 0.02)
+    primary = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {top.name()}, stop:1 {bottom.name()})"
+    primary_hover = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(top, white, 0.12).name()}, "
+                     f"stop:1 {mix(bottom, white, 0.08).name()})")
+    rim = rgba(p.glass_rim)
+    side_edge = "left" if rtl else "right"
+    cards = ("QFrame#card, QFrame#group, QFrame#homeWidget, QFrame#toolCard, QFrame#galleryStage, QFrame#useBar, "
+             "QPushButton#quick, QPushButton#driveCard, QFrame#filesCard, QFrame#pdfToolbar, QScrollArea#pdfInspector, "
+             "QFrame#pdfPagesSide, QTreeWidget#history, QTreeWidget#apps, QListWidget#history, QListWidget#clipsPage")
+    hovers = ("QFrame#toolCard:hover, QFrame#toolCard[featured=\"true\"], QPushButton#quick:hover, "
+              "QPushButton#driveCard:hover")
+    return f"""
+QWidget#window[sky="true"] {{ background: transparent; }}
+QWidget#sidebar {{ background: {side}; border: none; border-{side_edge}: 1px solid {edge}; }}
+QFrame#canvas {{ background: transparent; }}
+{cards} {{ background: {fill}; border: 1px solid {rgba(p.glass_edge)}; border-top-color: {rim}; }}
+{hovers} {{ background: {lift}; border-color: {edge_hover}; border-top-color: {rim}; }}
+QFrame#toolCard[off="true"], QFrame#toolCard[off="true"]:hover {{ background: transparent; border: 1px dashed {edge}; }}
+QFrame#toolCard[down="true"] {{ background: {select}; }}
+QTreeView, QListView, QTableView {{ background: {fill}; border: 1px solid {rgba(p.glass_edge)}; border-top-color: {rim};
+        alternate-background-color: {a(white, 6) if p.dark else a(white, 90)}; }}
+QHeaderView, QHeaderView::section {{ background: transparent; }}
+QTreeView::item:selected, QListView::item:selected {{ background: {select}; }}
+QTreeView::item:hover, QListView::item:hover {{ background: {a(white, 12) if p.dark else a(white, 200)}; }}
+QPushButton {{ background: {button}; border: 1px solid {edge}; border-bottom-color: {edge}; }}
+QPushButton:hover {{ background: {button_hover}; border-color: {edge_hover}; }}
+QPushButton:pressed {{ background: {button_press}; }}
+QPushButton:checked {{ background: {select}; border-color: {edge_hover}; }}
+QPushButton:disabled {{ background: transparent; border-color: {edge}; }}
+QPushButton#primary {{ background: {primary}; border: 1px solid {bottom.name()}; border-top-color: {top.name()}; }}
+QPushButton#primary:hover {{ background: {primary_hover}; }}
+QPushButton#primary:disabled {{ background: {select}; border-color: transparent; }}
+QPushButton#ghost, QPushButton#iconButton, QPushButton#pillButton, QPushButton#flat, QPushButton#small,
+QPushButton#tab, QPushButton#subtab, QPushButton#segment, QPushButton#stripTab, QPushButton#useTab,
+QPushButton#crumb, QPushButton#crumbHere, QPushButton#navToggle, QPushButton#widgetRow,
+QPushButton#widgetShortcut, QPushButton#close, QPushButton#star {{ background: transparent; border-color: transparent; }}
+QPushButton#flat, QPushButton#close, QPushButton#star, QPushButton#tab {{ border: none; }}
+QPushButton#tab {{ border-bottom: 2px solid transparent; }}
+QPushButton#tab:checked {{ border-bottom: 2px solid {p.text.name()}; }}
+QPushButton#ghost:hover, QPushButton#iconButton:hover, QPushButton#pillButton:hover, QPushButton#small:hover,
+QPushButton#subtab:hover, QPushButton#stripTab:hover, QPushButton#useTab:hover, QPushButton#crumb:hover,
+QPushButton#navToggle:hover, QPushButton#widgetRow:hover, QPushButton#widgetShortcut:hover {{
+        background: {button_hover}; border-color: {edge}; }}
+QPushButton#subtab:checked, QPushButton#segment:checked, QPushButton#stripTab:checked, QPushButton#useTab:checked {{
+        background: {lift}; border: 1px solid {edge_hover}; border-top-color: {rim}; }}
+QFrame#segmented {{ background: {field}; border-color: {edge}; }}
+QPushButton#widgetAction, QPushButton#widgetFolder, QPushButton#chipButton {{ background: {button}; border-color: {edge}; }}
+QPushButton#widgetAction:hover, QPushButton#widgetFolder:hover, QPushButton#chipButton:hover {{
+        background: {button_hover}; border-color: {edge_hover}; }}
+QPushButton#addWidget {{ background: transparent; border: 1px dashed {edge_hover}; }}
+QPushButton#addWidget:hover {{ background: {button}; }}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit {{ background: {field}; border: 1px solid {edge};
+        border-bottom-color: {edge}; }}
+QLineEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover {{ background: {field_hover}; }}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{
+        background: {field_hover}; }}
+QLineEdit#paletteSearch, QLineEdit#paletteSearch:focus {{ background: transparent; border: none; }}
+QLabel#chip, QLabel#step, QLabel#newPill {{ background: {chip}; }}
+QLabel#kbd {{ background: {field}; border: 1px solid {edge}; }}
+QLabel#badge {{ background: {button}; border-color: {edge}; }}
+QFrame#dropzone {{ background: {a(white, 5) if p.dark else a(white, 110)}; border: 1px dashed {edge_hover}; }}
+QFrame#dropzone:hover {{ border-color: {a(white, 90) if p.dark else a(QColor(40, 52, 100), 110)}; }}
+QFrame#line, QFrame#tabLine {{ background: {edge}; }}
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal {{ background: {handle}; }}
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {{ background: {handle_hover}; }}
+QProgressBar {{ background: {chip}; }}
+"""
+
+
+__all__ = ["base", "glass", "scaled", "alpha"]

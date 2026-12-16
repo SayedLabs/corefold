@@ -79,6 +79,12 @@ class Palette:
     on_primary: QColor = None   # type: ignore[assignment]
     primary_hover: QColor = None  # type: ignore[assignment]
     gold: QColor = None         # type: ignore[assignment]  # the gold of the Rakiza mark: where you are, what's new
+    # glass (see-through cards over the window's night or dawn sky, drawn by atomic/backdrop.py): the fill from top
+    # to bottom, the edge, and the brighter top edge where the light catches it
+    glass_top: QColor = None    # type: ignore[assignment]
+    glass_bottom: QColor = None  # type: ignore[assignment]
+    glass_edge: QColor = None   # type: ignore[assignment]
+    glass_rim: QColor = None    # type: ignore[assignment]
 
 
 def mix(a: QColor, b: QColor, t: float) -> QColor:
@@ -94,10 +100,15 @@ def alpha(c: QColor, a: int) -> QColor:
     return out
 
 
+def rgba(c: QColor) -> str:
+    """c for a stylesheet, see-through part and all (QColor.name() drops it)."""
+    return f"rgba({c.red()}, {c.green()}, {c.blue()}, {c.alpha()})"
+
+
 def on_color(c: QColor) -> QColor:
     """Readable text on top of c."""
     lum = 0.2126 * c.red() + 0.7152 * c.green() + 0.0722 * c.blue()
-    return QColor("#06110f") if lum > 150 else QColor("#ffffff")
+    return QColor("#0b0f1f") if lum > 150 else QColor("#ffffff")
 
 
 def palette(dark: bool, accent: QColor) -> Palette:
@@ -105,29 +116,35 @@ def palette(dark: bool, accent: QColor) -> Palette:
     and shows only where it means something."""
     a = QColor(accent)
     if dark:
-        # ink: the near-black of the Rakiza mark, a breath of green in it, never pure black
-        surface = QColor("#1b1f1d")
+        # night glass: a deep blue night behind see-through cards (the solid colours here are what a glass card
+        # looks like over the night, for the parts that paint themselves or open in a window of their own)
+        surface = QColor("#161b2e")
         p = Palette(
             dark=True, accent=a, on_accent=on_color(a), accent_soft=mix(surface, a, 0.16),
-            accent_hover=a.lighter(110), backdrop=QColor("#151917"), canvas=QColor("#101412"),
-            surface=surface, raised=QColor("#232826"), field=QColor("#252a27"), hover=QColor("#262b28"),
-            pressed=QColor("#2f3431"), border=QColor("#2a2f2c"), line_strong=QColor("#383e3a"),
-            text=QColor("#f2f0e9"), muted=QColor("#a5a9a3"), subtle=QColor("#90958f"),
-            danger=QColor("#ff6961"), success=QColor("#32d74b"), warning=QColor("#ffb340"),
-            scrim=QColor(0, 0, 0, 150), select=QColor("#2b302d"), faint=QColor("#6b706b"))
+            accent_hover=a.lighter(110), backdrop=QColor("#0c1020"), canvas=QColor("#0a0d1a"),
+            surface=surface, raised=QColor("#1b2136"), field=QColor("#1a2034"), hover=QColor("#21283f"),
+            pressed=QColor("#29304b"), border=QColor("#252c44"), line_strong=QColor("#333b57"),
+            text=QColor("#eef0f8"), muted=QColor("#a3aac0"), subtle=QColor("#8e95ac"),
+            danger=QColor("#ff6b73"), success=QColor("#3ddc84"), warning=QColor("#ffb84d"),
+            scrim=QColor(2, 4, 12, 160), select=QColor("#262e4a"), faint=QColor("#5f6682"))
         p.gold = QColor("#d9b36a")
+        # (tinted and mostly solid, like frosted glass: the sky's light comes through but its stars don't)
+        p.glass_top, p.glass_bottom = QColor(34, 41, 70, 170), QColor(22, 27, 48, 185)
+        p.glass_edge, p.glass_rim = QColor(255, 255, 255, 22), QColor(255, 255, 255, 44)
     else:
-        # paper: the cream of the Rakiza mark, kept very light so pages stay calm and bright
-        surface = QColor("#ffffff")  # (white cards on warm paper: crisp, like good stationery)
+        # frost: a pale dawn sky behind milky glass cards
+        surface = QColor("#fbfcff")
         p = Palette(
             dark=False, accent=a, on_accent=on_color(a), accent_soft=mix(QColor("#ffffff"), a, 0.10),
-            accent_hover=a.darker(110), backdrop=QColor("#eeebe3"), canvas=QColor("#f6f4ee"),
-            surface=surface, raised=QColor("#ffffff"), field=QColor("#ffffff"), hover=QColor("#ebe9e3"),
-            pressed=QColor("#e1ded7"), border=QColor("#e4e0d6"), line_strong=QColor("#d3cfc5"),
-            text=QColor("#17201c"), muted=QColor("#585e5a"), subtle=QColor("#676c67"),
-            danger=QColor("#d70015"), success=QColor("#1e7b34"), warning=QColor("#b25000"),
-            scrim=QColor(20, 24, 22, 90), select=QColor("#e0ddd4"), faint=QColor("#a29f97"))
+            accent_hover=a.darker(110), backdrop=QColor("#e9edf6"), canvas=QColor("#eef1f8"),
+            surface=surface, raised=QColor("#ffffff"), field=QColor("#ffffff"), hover=QColor("#e7ebf5"),
+            pressed=QColor("#dce1ee"), border=QColor("#dde2ee"), line_strong=QColor("#cbd2e2"),
+            text=QColor("#151a2d"), muted=QColor("#50586f"), subtle=QColor("#5d657d"),
+            danger=QColor("#d1001f"), success=QColor("#1b7a3a"), warning=QColor("#a84f00"),
+            scrim=QColor(14, 18, 36, 90), select=QColor("#dfe4f1"), faint=QColor("#9aa1b6"))
         p.gold = QColor("#8a5f17")
+        p.glass_top, p.glass_bottom = QColor(255, 255, 255, 215), QColor(255, 255, 255, 160)
+        p.glass_edge, p.glass_rim = QColor(40, 52, 100, 26), QColor(255, 255, 255, 255)
     p.glyph = p.text
     p.primary, p.on_primary, p.primary_hover = p.accent, p.on_accent, p.accent_hover
     return p

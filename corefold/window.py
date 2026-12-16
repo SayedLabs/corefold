@@ -591,8 +591,8 @@ def _hero_ink(t, lead: bool = False) -> QColor:
     """The colour of an icon on Home's ink welcome card: ink on its gold main button, light on the card itself
     in light mode (where the card is ink), the usual words' colour in dark mode."""
     if lead:
-        return QColor("#17201c")
-    return QColor("#f3efe6") if not t.dark else t.text
+        return QColor("#151a2d")
+    return QColor("#eef0f8") if not t.dark else t.text
 
 
 def _greeting() -> str:
@@ -756,7 +756,9 @@ class MainWindow(QWidget):
         self.icon = icon
         self._batch = False
         self.setObjectName("window")
-        self.setAttribute(Qt.WA_StyledBackground)
+        self.setProperty("sky", True)  # (its night or dawn sky is painted below, behind the glass cards)
+        from .atomic.backdrop import Sky
+        self._sky = Sky()
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(icon)
         self.resize(1040, 700)
@@ -967,6 +969,12 @@ class MainWindow(QWidget):
         QShortcut(QKeySequence(QKeySequence.StandardKey.Back), self, self.go_back)
         QShortcut(QKeySequence("Ctrl+K"), self, self.open_palette)
         self._back_button = _BackButton(self)
+
+    def paintEvent(self, _e):
+        """The sky behind the sidebar and the pages (atomic/backdrop.py): the glass cards let it show through."""
+        p = QPainter(self)
+        self._sky.paint(p, self.rect(), self.c.theme.tokens, self.isRightToLeft())
+        p.end()
 
     def _made(self, part: str):
         now = time.perf_counter()
