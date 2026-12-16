@@ -201,6 +201,7 @@ NOT_EDITED = {"enabled", "first_run", "last_version", "update_told", "notes_show
               "rename_rules",  # (Rename: its page's rules, kept as they're changed)
               "drive_backups",  # (Backup: the folders, the drive and how the last backup went)
               "network_test_ok", "network_tests",
+              "changes_told",  # (Changes: the day of its last notice)
               "files_pinned", "files_ops_open",  # (Files: its pinned tools and its operations shown or folded)
               }
 # the settings of each tab of the Settings page (each one has its own "Reset to defaults")
@@ -375,6 +376,8 @@ class Settings:
     # Rakiza Core Network (on its page)
     network_test_ok: bool = False  # told once what the speed test sends where, and said go
     network_tests: list = field(default_factory=list)  # the last speed tests' results (network.SpeedResult.as_dict)
+    # Rakiza Core Changes
+    changes_told: str = ""         # the day of its last notice ("2026-12-16"): one a day at most
     # the Uninstaller
     organize_auto_folder: str = ""  # a folder File Organizer keeps tidy by itself, once a day ("" = none)
     organize_auto_last: float = 0.0  # when it last did (seconds since 1970)

@@ -84,6 +84,8 @@ OPENING_NOTED = 0.25           # opening the window this slow is written in the 
 FREE_POPUPS_AFTER_MS = 60_000  # ... and the quick menu, quick wheel and clipboard popup after they close
 MENU_WRITE_DELAY_MS = 1500     # wait for more changes before rewriting the right-click menu
 MENU_BATCH_MS = 700            # right-clicked files arrive one process at a time; collect them
+CHANGES_LOOK_AFTER_MS = 10 * 60_000   # Changes' look after signing in waits this long (see keep_changes)
+CHANGES_LOOK_LIMIT_S = 180
 GC_EVERY_MS = 2_000            # Python's garbage collector runs on the window's thread this often (see Controller)
 log = logging.getLogger("corefold")
 
@@ -1076,6 +1078,7 @@ class Controller(QObject):
         self.finish_renames()
         self.keep_tidy()
         self.keep_clean()
+        self.keep_changes()
         self.keep_backups()
         self.keep_drive_backup()
         self._tray_tools()
@@ -1204,6 +1207,102 @@ class Controller(QObject):
         if result >= 50 << 20:  # (a toast for a few megabytes would only be noise)
             self.toast.notify(tr("Cleaned up"), tr("Space freed {size} of temporary files and caches by itself.",
                                                    size=human_size(result)), linger_ms=6000)
+
+    def keep_changes(self):
+        """Changes' one look after signing in (only while Changes is switched on: otherwise nothing of it runs).
+        This copy keeps a timer and nothing else: the look is taken by a small copy that reads and quits."""
+        on = all_tools.is_on(self.settings, "changes")
+        timer = getattr(self, "changes_timer", None)
+        if on and timer is None:
+            self.changes_timer = timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(CHANGES_LOOK_AFTER_MS)   # (not while Windows and Rakiza Core are still starting)
+            timer.timeout.connect(self.look_for_changes)
+            timer.start()
+        elif not on and timer is not None:
+            timer.stop()
+            timer.deleteLater()
+            self.changes_timer = None
+            self._stop_changes_look()
+
+    def look_for_changes(self):
+        """Starts the small copy that looks, and waits for it with a slow timer."""
+        if not all_tools.is_on(self.settings, "changes") or getattr(self, "_changes_proc", None) is not None:
+            return
+        from . import changes
+        self._changes_proc = proc = changes.start_look()
+        if proc is None:
+            return
+        self._changes_since = time.monotonic()
+        self._changes_poll = poll = QTimer(self)
+        poll.setInterval(3000)
+        poll.timeout.connect(self._changes_looked)
+        poll.start()
+
+    def _stop_changes_look(self, kill: bool = True):
+        poll, proc = getattr(self, "_changes_poll", None), getattr(self, "_changes_proc", None)
+        if poll is not None:
+            poll.stop()
+            poll.deleteLater()
+        if proc is not None and kill and proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        self._changes_poll = self._changes_proc = None
+
+    def _changes_looked(self):
+        proc = getattr(self, "_changes_proc", None)
+        if proc is None:
+            return self._stop_changes_look()
+        code = proc.poll()
+        if code is None:
+            if time.monotonic() - self._changes_since > CHANGES_LOOK_LIMIT_S:
+                log.warning("Changes' look took too long: stopped")
+                self._stop_changes_look()
+            return
+        self._stop_changes_look(kill=False)
+        if code != 0 or not all_tools.is_on(self.settings, "changes"):
+            return
+        from . import changes
+        try:
+            news = changes.top_news(changes.Record().last())
+        except Exception:
+            log.warning("couldn't read Changes' look", exc_info=True)
+            return
+        page = getattr(self._window, "changes_page", None)
+        if page is not None:
+            page.looked()
+        if news:
+            self._changes_news = news
+            self._tell_changes()
+
+    def _tell_changes(self, tries: int = 0):
+        """A notice about the few changes worth one (changes.TOP): one a day at most, and never over a game, a
+        film or a presentation (it waits, and after an hour it's left to the page)."""
+        news = getattr(self, "_changes_news", None)
+        if not news or not all_tools.is_on(self.settings, "changes"):
+            return
+        today = time.strftime("%Y-%m-%d")
+        if self.settings.changes_told == today:
+            return
+        from .winutil import user_busy
+        if user_busy():
+            if tries < 6:
+                QTimer.singleShot(10 * 60 * 1000, lambda: self._tell_changes(tries + 1))
+            return
+        self._changes_news = None
+        from . import changes
+        said = {changes.WINLOGON: tr("Something is set to run in place of a part of Windows."),
+                changes.DEBUGGER: tr("Something is set to run in place of a part of Windows."),
+                changes.HOSTS: tr("A well-known site is now sent to another address on this PC."),
+                changes.DEFENDER: tr("Microsoft Defender is now switched off by a setting."),
+                changes.REMOTE: tr("Remote Desktop is now switched on.")}
+        text = said[news[0].kind] if len(news) == 1 else tr("{n} settings that matter changed.", n=len(news))
+        if self.toast.notify(tr("Something changed on this PC"), text, tr("Show"),
+                             lambda: self.show_window("Changes"), linger_ms=15000):
+            self.settings.changes_told = today
+            self.settings.save()
 
     def keep_backups(self):
         """Cloud's folder backups: a look every hour for one whose day or week has gone by (only while Cloud is
@@ -3158,7 +3257,7 @@ class Controller(QObject):
 
 
 PAGE_NAMES = ("Home", "Converter", "Apps", "Archives", "Viewer", "Clipboard", "Space", "Capture", "Cloud",
-              "PDF", "Organizer", "Startup", "Scan", "Unlock", "Awake", "Colors", "Store",
+              "PDF", "Organizer", "Startup", "Scan", "Network", "Changes", "Unlock", "Awake", "Colors", "Store",
               "Soon", "Files", "Media", "Computer", "QuickTools",
               "General", "Look", "ConvOptions", "WheelLook", "Formats", "AppsSettings", "ArchiveSettings",
               "ViewerSettings", "ClipboardSettings", "CaptureSettings", "History", "Updates", "About", "Shortcuts")

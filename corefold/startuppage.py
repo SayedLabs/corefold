@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QButtonGroup, QFileIconProvider, QFrame, QHBoxLayo
     QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from . import i18n, icons, sheet, startup, work
+from . import tools as all_tools
 from .atomic.widgets import Group, IconButton, SettingRow, Switch
 from .core import short_name
 from .i18n import ltr, tr
@@ -382,9 +383,17 @@ class StartupPage(QWidget):
         self.refresh_btn.setEnabled(False)
         self._show_state()
 
+        diary = all_tools.is_on(self.c.settings, "changes")
+
         def read(_progress):
             found = startup.list_entries()
             startup.mark_new(found)
+            if diary:   # (Changes keeps one record with this page: what's new here is in its diary too)
+                try:
+                    from . import changes
+                    changes.hand_over([changes.startup_item(e) for e in found], whole=True)
+                except Exception:
+                    log.warning("couldn't hand the list to Changes", exc_info=True)
             return found
         self.job = work.run(read, lambda _: None, self._loaded, name="corefold-startup")
 

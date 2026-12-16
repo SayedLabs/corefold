@@ -160,6 +160,8 @@ _TILE_GLYPHS = {  # drawn on the old 4..60 grid, moved into the 10..54 body by _
     "shredder": '<rect x="18" y="31" width="26" height="9" rx="2.5"/><path fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M22 44V53M27.5 44V50M33 44V53M38.5 44V50"/>',
     "fonts": '<path fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M19 53 27.5 29 36 53M22 45H33M39 41.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9ZM43.5 39V53"/>',
     "network": '<path fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M17 37a20 20 0 0 1 28 0M21.5 42a13.5 13.5 0 0 1 19 0M26 47a7 7 0 0 1 10 0"/><circle cx="31" cy="51.5" r="2.6"/>',
+    # Changes: a short diary, three lines down a thread
+    "changes": '<path fill="none" stroke-width="2.2" stroke-linecap="round" d="M21 32V50"/><circle cx="21" cy="31.5" r="3.2"/><circle cx="21" cy="41" r="3.2"/><circle cx="21" cy="50.5" r="3.2"/><path fill="none" stroke-width="3.8" stroke-linecap="round" d="M29.5 31.5H44M29.5 41H39M29.5 50.5H44"/>',
     "battery": '<rect x="16" y="33" width="26" height="15" rx="3.5" fill="none" stroke-width="3.6"/><rect x="20.5" y="37.5" width="11" height="6" rx="1.2"/><path fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M46 38.5V42.5"/>',
     "focus": '<circle cx="31" cy="41" r="11" fill="none" stroke-width="3.8"/><path fill="none" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" d="M31 35V41L35 44M28 26H34"/>',
     "layouts": '<rect x="17" y="29" width="12" height="24" rx="2.5"/><rect x="32" y="29" width="13" height="10.5" rx="2.5"/><rect x="32" y="42.5" width="13" height="10.5" rx="2.5"/>',
@@ -182,6 +184,7 @@ PRODUCT_COLORS = {  # (light end, deep end) of each product's gradient
     "search": ("#a9d4ff", "#3a63d8"),
     "colors": ("#ffb3e6", "#c4318f"), "ruler": ("#e0e6a8", "#8a9a1f"), "hash": ("#9ee8c0", "#1c8a55"),
     "shredder": ("#c9c9cf", "#55555e"), "fonts": ("#ffd1a6", "#c4621c"), "network": ("#99e6ff", "#127fae"),
+    "changes": ("#a9e0e6", "#1d7480"),
     "battery": ("#b8f5a3", "#3b9a1f"), "focus": ("#ffb0a8", "#c4382c"), "layouts": ("#b5c4ff", "#4257c9"),
     "drivers": ("#d4c4a8", "#7a5f34"), "awake": ("#f2cfa0", "#9c6420"), "snippets": ("#c8b5ff", "#6a3fd0"),
     "backup": ("#9fe3dc", "#16867a"), "notes": ("#fff2a0", "#c8a400"), "system": ("#b9d3e8", "#3d6a8f"),

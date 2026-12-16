@@ -87,6 +87,7 @@ WARM_PAGES = ("PDF",)
 # PC; Scan's 0.46 s on a test runner): read on a thread soon after the window opens, when that tool is in use, so
 # opening it doesn't wait
 PAGE_MODULES = {"Network": ("network", "networkpage"), "Scan": ("scan", "scanpage"),
+                "Changes": ("changes", "changespage"),
                 "Files": ("filetools", "fileworkspace", "pdftools", "pdfpage")}
 REMADE_PAGES = {*SETTINGS_PAGES, *SECTION_PAGES, "History", "Updates", "About", "Soon"}
 # the words Ctrl + K finds on each Settings page, kept for pages that aren't made yet (per version and language)
@@ -867,7 +868,7 @@ class MainWindow(QWidget):
                     "ViewerSettings": self._viewer_settings, "Clipboard": self._clipboard,
                     "ClipboardSettings": self._clipboard_settings, "Space": self._space, "Capture": self._capture,
                     "CaptureSettings": self._capture_settings, "Cloud": self._cloud,
-                    "PDF": self._pdf, "Organizer": self._organizer, "Startup": self._startup, "Scan": self._scan, "Network": self._network, "Updates": self._updates, "About": self._about,
+                    "PDF": self._pdf, "Organizer": self._organizer, "Startup": self._startup, "Scan": self._scan, "Network": self._network, "Changes": self._changes, "Updates": self._updates, "About": self._about,
                     "Quick": self._quick_settings,
                     "Unlock": self._unlock,
                     "Rename": self._rename,
@@ -897,6 +898,7 @@ class MainWindow(QWidget):
         self.startup_page = None
         self.scan_page = None
         self.network_page = None
+        self.changes_page = None
         self.unlock_page = None
         self.rename_page = None
         self.check_page = None
@@ -904,7 +906,7 @@ class MainWindow(QWidget):
         self.awake_page = None
         self.colors_page = None
         self._unbuilt = {"Apps", *SECTION_PAGES, "Viewer", "Clipboard", "Space", "Capture", "Cloud", "PDF",
-                         "Organizer", "Startup", "Scan", "Network", "Unlock", "Rename", "Check", "Backup", "Awake", "Colors", "Archives",
+                         "Organizer", "Startup", "Scan", "Network", "Changes", "Unlock", "Rename", "Check", "Backup", "Awake", "Colors", "Archives",
                          "History",
                          "Updates", "About", "Soon", *SETTINGS_PAGES, *SOON,
                          *[tool.page for tool in all_tools.TOOLS if tool.page not in on_pages and tool.page != "Converter"]}
@@ -1498,6 +1500,7 @@ class MainWindow(QWidget):
     # a tool's page, and what the window keeps of it (let go of with the page)
     PAGE_PARTS = {"Apps": "apps_page", "Clipboard": "clip_page", "Space": "space_page", "Cloud": "cloud_page",
                   "PDF": "pdf_page", "Organizer": "organizer_page", "Startup": "startup_page", "Scan": "scan_page", "Network": "network_page",
+                  "Changes": "changes_page",
                   "Unlock": "unlock_page", "Rename": "rename_page", "Check": "check_page",
                   "Backup": "backup_page",
                   "Awake": "awake_page", "Colors": "colors_page"}
@@ -1833,6 +1836,8 @@ class MainWindow(QWidget):
             self.scan_page.ensure_loaded()
         elif name == "Network" and self.network_page is not None:
             self.network_page.ensure_loaded()
+        elif name == "Changes" and self.changes_page is not None:
+            self.changes_page.ensure_loaded()
         elif name in ("History", "Home"):
             self.refresh_history()
         elif name == "About":
@@ -3649,6 +3654,15 @@ class MainWindow(QWidget):
                              tr("See what's using your internet, and how fast it really is."), dark, dpr)
         self.network_page = NetworkPage(self.c, header)
         return self.network_page
+
+    def _changes(self) -> QWidget:
+        """Rakiza Core Changes: how things stand on this PC, and what changed lately."""
+        from .changespage import ChangesPage
+        dark, dpr = self.c.theme.dark, self.devicePixelRatioF()
+        header = tool_header("changes", tr("Changes"),
+                             tr("See what changed on your PC lately, in the places that matter."), dark, dpr)
+        self.changes_page = ChangesPage(self.c, header)
+        return self.changes_page
 
     def _cloud(self) -> QWidget:
         """Rakiza Core Cloud: OneDrive, Dropbox, Google Drive and iCloud side by side."""

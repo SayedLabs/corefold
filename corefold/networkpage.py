@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (QButtonGroup, QFileIconProvider, QFrame, QHBoxLay
                                QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from . import i18n, icons, network, sheet, work
+from . import tools as all_tools
 from .atomic import tokens
 from .atomic.widgets import FlowLayout, Group, IconButton, SettingRow
 from .core import human_size, short_name
@@ -581,6 +582,7 @@ class NetworkPage(QWidget):
         self.open_rows: dict[str, ProgramRow] = {}
         self.adapters: list[network.Adapter] = []
         self.seen = read_seen()
+        self._handed: frozenset = frozenset()   # (what Changes was last given: see _hand_over)
         self.first_look = self.seen is None
         self.new_keys: set[str] = set()
         self._icons = QFileIconProvider()
@@ -833,7 +835,27 @@ class NetworkPage(QWidget):
         if self.tab == "usage":
             self.load_usage()
             return
-        self.job = work.run(lambda _p: look(), lambda _: None, self._looked, name="corefold-network-look")
+        diary = all_tools.is_on(self.c.settings, "changes")
+
+        def read(_progress):
+            found = look()
+            if diary:   # (Changes keeps one record with this page: what's new here is in its diary too)
+                self._hand_over(found)
+            return found
+        self.job = work.run(read, lambda _: None, self._looked, name="corefold-network-look")
+
+    def _hand_over(self, found: list[network.Program]):
+        """What this look read, given to Changes' record, when the programs or their open ports aren't the ones
+        handed over last time (runs off the window's thread)."""
+        try:
+            from . import changes
+            online, ports = changes.online_items(found)
+            keys = frozenset(i.key for i in online + ports)
+            if keys != self._handed:
+                changes.hand_over(online + ports)
+                self._handed = keys
+        except Exception:
+            log.warning("couldn't hand the programs to Changes", exc_info=True)
 
     def _looked(self, result):
         if not work.alive(self):
