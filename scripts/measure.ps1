@@ -97,7 +97,7 @@ Send @("--page", "Converter");     Start-Sleep 3; Snap "Window open: Converter"
 Send @("--page", "Apps");          Start-Sleep 15; Snap "Window open: Uninstaller (list loaded)" 20
 Send @("--page", "History");       Start-Sleep 3; Snap "Window open: History"
 Send @("--page", "Look");          Start-Sleep 3; Snap "Window open: Look (wheel previews)"
-foreach ($page in "PDF", "Organizer", "Startup", "Scan") {
+foreach ($page in "PDF", "Organizer", "Startup", "Scan", "Changes") {
     Send @("--page", $page);       Start-Sleep 4; Snap "Window open: $page"
 }
 CloseWindow;                        Start-Sleep 5; Snap "Window just closed" 20
@@ -149,6 +149,45 @@ function Check([bool]$ok, [string]$what) {
     $line = "- $(if ($ok) { 'ok' } else { '**FAIL**' }): $what"
     $checks.Add($line)
     Write-Host $line
+}
+
+# Changes' look: a small copy that starts, reads, writes down what it found and quits (the copy in the tray
+# only keeps a timer for it). How long it takes and the most memory it uses, twice: the second has the
+# signatures it read the first time.
+$last = Join-Path $env:LOCALAPPDATA "Rakiza Core\Changes\last.json"
+foreach ($round in "first", "second") {
+    $c = [Diagnostics.Stopwatch]::StartNew()
+    $h = Start-Process $exe -ArgumentList "--changes-look", "--files" -PassThru
+    $null = $h.Handle   # (kept, so its exit code can be read once it has quit)
+    $hPeak = 0
+    while (-not $h.HasExited -and $c.Elapsed.TotalSeconds -lt 180) {
+        try { $h.Refresh(); if ($h.PeakWorkingSet64 -gt $hPeak) { $hPeak = $h.PeakWorkingSet64 } } catch { }
+        Start-Sleep -Milliseconds 100
+    }
+    $took = [math]::Round($c.Elapsed.TotalSeconds, 1)
+    if (-not $h.HasExited) { Stop-Process -Id $h.Id -Force -ErrorAction SilentlyContinue }
+    $rows.Add("| Changes' look, $round time (a small copy that reads and quits) | **$(MB $hPeak) MB** at most | | | | took $took s |")
+    Check ($h.HasExited -and $h.ExitCode -eq 0) "Changes' look ($round) finished by itself in $took s (exit code $($h.ExitCode))"
+}
+Check (Test-Path $last) "Changes' look wrote down what it found"
+if (Test-Path $last) {
+    $found = Get-Content $last -Raw | ConvertFrom-Json
+    Check (@($found.problems).Count -eq 0) "Changes' look could read everything ($(@($found.problems) -join ', '))"
+    Write-Host "Changes: $(@($found.state).Count) standing, $(@($found.fresh).Count) new, $(@($found.files_new).Count) new files, $($found.running.count) running"
+}
+$helpers = @(Get-CimInstance Win32_Process -Filter "Name = 'RakizaCore.exe'" | Where-Object { $_.CommandLine -like "*--changes-look*" }).Count
+Check ($helpers -eq 0) "no copy of Changes' look is left running ($helpers)"
+
+# Microsoft Defender looks through the built app's files (the files as they are: what the app does while it
+# runs is watched by Defender on each person's PC, and isn't tried here)
+$mp = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
+if (Test-Path $mp) {
+    $said = & $mp -Scan -ScanType 3 -File (Resolve-Path "dist\RakizaCore").Path -DisableRemediation 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    Write-Host $said
+    Check ($code -eq 0) "Microsoft Defender finds nothing in the built app's files (exit code $code)"
+} else {
+    $checks.Add("- not checked: Microsoft Defender's scanner isn't on this PC")
 }
 
 $cmd = (Get-ItemProperty "HKCU:\Software\Classes\Corefold.Archive\shell\open\command" -ErrorAction SilentlyContinue).'(default)'  # keep-name (core.KEEP_ID)

@@ -14,7 +14,7 @@ from corefold import tools as all_tools
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = {"converter", "pdf", "archive", "organizer", "unlock", "rename", "hash", "backup", "cloud"}
-COMPUTER = {"space", "uninstaller", "startup", "network"}  # (Computer is back with these three, Network is new)
+COMPUTER = {"space", "uninstaller", "startup", "network", "changes"}  # (back with these three; Network and Changes are new)
 BACK = {"space", "uninstaller", "startup"}  # (switched back on once for everyone)
 IN_USE = FILES | COMPUTER
 RESTING = {"capture", "viewer", "colors", "scan", "clipboard", "awake"}
@@ -63,7 +63,7 @@ def test_space_the_uninstaller_and_startup_come_back_on_for_everyone_once():
     s.known_tools = sorted(FILES | {"space", "uninstaller", "startup"})
     s.tools_off = ["space", "converter"]
     assert [t.id for t in all_tools.switch_back_on(s)] == ["space"]
-    assert [t.id for t in all_tools.offer_new_tools(s)] == ["network"]  # (new: waits switched off)
+    assert [t.id for t in all_tools.offer_new_tools(s)] == ["network", "changes"]  # (new: wait switched off)
     assert all_tools.is_on(s, "space") and all_tools.is_on(s, "uninstaller")
     assert not all_tools.is_on(s, "converter")  # (only these two)
     s.tools_off = sorted(set(s.tools_off) | {"space"})  # (switched off again by this person)
@@ -71,8 +71,8 @@ def test_space_the_uninstaller_and_startup_come_back_on_for_everyone_once():
     fresh = settings_mod.Settings()
     fresh.known_tools = sorted(FILES)  # (installed while they rested)
     assert {t.id for t in all_tools.switch_back_on(fresh)} == BACK
-    assert [t.id for t in all_tools.offer_new_tools(fresh)] == ["network"]
-    assert not all_tools.is_on(fresh, "network")
+    assert [t.id for t in all_tools.offer_new_tools(fresh)] == ["network", "changes"]
+    assert not all_tools.is_on(fresh, "network") and not all_tools.is_on(fresh, "changes")
     assert all_tools.is_on(fresh, "space") and all_tools.is_on(fresh, "uninstaller")
     assert all_tools.is_on(fresh, "startup") and not all_tools.is_on(fresh, "scan")
     saved = settings_mod.Settings.from_data({"back_on": fresh.back_on, "known_tools": fresh.known_tools})

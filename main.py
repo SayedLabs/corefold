@@ -29,6 +29,11 @@ if "--bg-worker" in sys.argv[1:]:
     from corefold.bgworker import main as bg_main  # noqa: E402
     sys.exit(bg_main(sys.argv[1:]))
 
+# Changes' look: reads what changed on this PC, writes it down and quits (never loads the window's parts).
+if "--changes-look" in sys.argv[1:]:
+    from corefold.changes import helper_main as changes_main  # noqa: E402
+    sys.exit(changes_main(sys.argv[1:]))
+
 # Fast path first: if Rakiza Core is already running, hand it this request and quit before loading
 # the heavy parts (Qt). This keeps right-clicking many files quick and light.
 from corefold import ipc  # noqa: E402
