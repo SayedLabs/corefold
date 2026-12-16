@@ -66,15 +66,17 @@ def test_bottom_rows_sit_at_the_bottom(window):
     assert w.nav.viewport().height() - about.bottom() < 6
 
 
-def test_files_is_one_row_with_its_tools_in_its_workspace(window):
-    """(Files' tools are in its workspace: no long list of them in the sidebar; its row is lit on any of them.)"""
+def test_files_lists_its_tools_under_it(window):
+    """(each section is a heading with its tools under it: Files too, each of its tools opening its page in the
+    workspace, and its own row opening the workspace)"""
     w = window
     files_row = w.nav_rows.index("Files")
-    assert w.nav.item(files_row).data(KIND_ROLE) == "page"
+    assert w.nav.item(files_row).data(KIND_ROLE) == "section"
     for name in ("Converter", "PDF", "Archives", "Rename", "Check", "Backup", "Unlock"):
-        assert name not in w.nav_rows, name
+        row = w.nav_rows.index(name)
+        assert row > files_row and w.nav.item(row).data(KIND_ROLE) == "tool", name
         w.open_page(name)
-        assert w.current_page() == name and w.nav.currentRow() == files_row, name
+        assert w.current_page() == name and w.nav.currentRow() == row, name
     w.nav.setCurrentRow(w.nav_rows.index("Home"))
     w.nav.setCurrentRow(files_row)
     assert w.current_page() == "Files"
@@ -92,10 +94,11 @@ def test_a_tool_lights_its_own_row_under_its_open_section(window):
     assert w.current_page() == "Apps"
     w.nav.setCurrentRow(w.nav_rows.index("Computer"))
     assert w.current_page() == "Computer"
-    # another section: the Computer tools go
+    # a tool of another section: its own row under Files is lit (the Computer tools stay when there's room for
+    # every section's tools, and fold away in a short window)
     w.open_page("PDF")
-    assert w.nav.isRowHidden(w.nav_rows.index("Space"))
-    assert not computer.data(OPEN_ROLE)
+    pdf = w.nav_rows.index("PDF")
+    assert w.nav.currentRow() == pdf and not w.nav.isRowHidden(pdf)
     assert not w.section_strip.isVisible()
 
 
@@ -110,7 +113,7 @@ def test_icons_only_shows_the_sections_and_the_bars(window):
     assert not w.section_strip.isVisible() and w.current_page() == "PDF"
     assert w.nav.currentRow() == w.nav_rows.index("Files")
     w.set_nav_compact(False, animate=False)
-    assert w.nav.currentRow() == w.nav_rows.index("Files")
+    assert w.nav.currentRow() == w.nav_rows.index("PDF")  # (its own row shows again under Files)
 
 
 def test_resting_sections_and_updates(window):
@@ -193,15 +196,16 @@ def test_the_arrow_opens_and_shuts_without_leaving_the_page(window, qtbot):
     assert w.current_page() == "Space" and w.nav.currentRow() == w.nav_rows.index("Computer")
     qtbot.mouseClick(w.nav.viewport(), Qt.LeftButton, pos=arrow)
     assert computer.data(OPEN_ROLE) and w.nav.currentRow() == w.nav_rows.index("Space")
-    # another section's arrow: it opens (one at a time), still on PDF
+    # another section's arrow: it opens or shuts that one only (every section shows its tools when there's room;
+    # a short window folds the ones of other pages), still on Space
     other = w.nav.item(w.nav_rows.index("Files"))
-    if other.data(KIND_ROLE) == "section":
-        r2 = w.nav.visualItemRect(other)
-        p2 = r2.center()
-        p2.setX(r2.right() - 14)
-        qtbot.mouseClick(w.nav.viewport(), Qt.LeftButton, pos=p2)
-        assert other.data(OPEN_ROLE) and not computer.data(OPEN_ROLE) and w.current_page() == "Space"
-        assert w.nav.currentRow() == w.nav_rows.index("Computer")
+    was = bool(other.data(OPEN_ROLE))
+    r2 = w.nav.visualItemRect(other)
+    p2 = r2.center()
+    p2.setX(r2.right() - 14)
+    qtbot.mouseClick(w.nav.viewport(), Qt.LeftButton, pos=p2)
+    assert bool(other.data(OPEN_ROLE)) != was and computer.data(OPEN_ROLE) and w.current_page() == "Space"
+    assert w.nav.currentRow() == w.nav_rows.index("Space")
 
 
 def test_left_and_right_keys_shut_and_open(window, qtbot):

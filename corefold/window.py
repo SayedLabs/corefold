@@ -814,7 +814,7 @@ class MainWindow(QWidget):
         self._row_h = max(36, self.nav.fontMetrics().height() + 18)  # compact rows, so every page fits
         self.nav.setIconSize(icons.ICON_SIZE)
         self.nav.menu.connect(self._nav_menu)
-        self.nav.resized.connect(self._fit_nav_room)
+        self.nav.resized.connect(self._nav_height_changed)
         self.nav.folded.connect(self._fit_nav_room)
         self.nav.fold_row.connect(self._fold_section)
         self.nav.again.connect(self._row_again)
@@ -1091,13 +1091,13 @@ class MainWindow(QWidget):
 
     def _nav_uses(self, sec) -> list:
         """The tools in use that show under a section in the sidebar (none for a section that is one tool on its
-        own, like Cloud: its row opens it)."""
-        if sec.direct or sec.one_tool:  # (Files' tools are in its workspace, not a long list here)
+        own, like Cloud: its row opens it). Files' tools show under it too, each opening its page in the workspace."""
+        if sec.direct:
             return []
         return [tool for tool in self.tools_on if all_tools.SECTION_OF[tool.id] is sec]
 
     def _fill_nav(self):
-        """The sidebar's rows: Home, the tools' heading, the sections in use (each with its tools, shown while it's open),
+        """The sidebar's rows: Home, the tools' heading, the sections in use (each with its tools under it),
         Coming soon, the room, then History, Settings and About. Made again when the sections or their tools
         change: the rows there are kept and changed in place (only the last ones come or go), so screen readers
         and Windows' UI Automation keep up with them."""
@@ -1109,7 +1109,7 @@ class MainWindow(QWidget):
                 continue
             uses = self._nav_uses(sec)
             rows.append((sec.page, "section" if uses else "page", row_h))
-            rows += [(tool.page, "tool", row_h - 4) for tool in uses]
+            rows += [(tool.page, "tool", row_h - 8) for tool in uses]
         rows.append((None, "space", 0))
         if any(all_tools.section_paused(sec) for sec in self.sections):  # (with the quieter rows at the bottom)
             rows.append(("Soon", "page", row_h))
@@ -1142,32 +1142,34 @@ class MainWindow(QWidget):
             nav.blockSignals(False)
         self.refresh_nav()
         here = self.current_page() if hasattr(self, "stack") else "Home"
-        if hasattr(self, "_nav_open"):  # (the rows made again: the section that was open stays open)
+        if hasattr(self, "_nav_shut"):  # (the rows made again: a section shut by hand stays shut)
             self._show_nav_rows(here)
         else:
             self._sync_nav_rows(here)
 
     def _sync_nav_rows(self, name: str, animate: bool = False):
-        """The section of this page opens and shows its tools under it (the others shut), the right row is lit,
-        and History, Settings and About stay at the bottom."""
-        owner = NAV_OWNER.get(name, name)
-        self._nav_open = owner if owner in all_tools.SECTION_BY_PAGE else None
+        """Every section shows its tools under it, like headings with their pages (a section shut by hand opens
+        again when one of its pages is opened), the right row is lit, and History, Settings and About stay at the
+        bottom."""
+        shut = getattr(self, "_nav_shut", set())
+        shut.discard(NAV_OWNER.get(name, name))
+        self._nav_shut = shut
         self._show_nav_rows(name, animate)
 
     def _show_nav_rows(self, name: str, animate: bool = False):
-        """The open section (one at most) shows its tools under it, folding out smoothly (none show while only
-        icons show), and the right row is lit for this page."""
+        """Each section shows its tools under it unless it was shut by hand, folding in and out smoothly (none
+        show while only icons show), and the right row is lit for this page."""
         nav = self.nav
         compact = self._compact_now()
-        open_sec = getattr(self, "_nav_open", None)
+        shut = getattr(self, "_nav_shut", set()) | self._nav_short(name)
         hide, opened = {}, {}
         for row in range(nav.count()):
             item = nav.item(row)
             kind = item.data(KIND_ROLE)
             if kind == "tool":
-                hide[row] = compact or NAV_OWNER.get(item.data(Qt.UserRole)) != open_sec
+                hide[row] = compact or NAV_OWNER.get(item.data(Qt.UserRole)) in shut
             elif kind == "section":
-                opened[row] = item.data(Qt.UserRole) == open_sec and not compact
+                opened[row] = item.data(Qt.UserRole) not in shut and not compact
         nav.fold(hide, opened, animate and self.c.settings.animations and self.isVisible())
         self._fit_nav_room()
         row = self._nav_row(name)
@@ -1178,17 +1180,51 @@ class MainWindow(QWidget):
         nav._slide_mark(nav.currentRow())
         nav.viewport().update()
 
+    def _nav_short(self, name: str) -> set:
+        """Sections to fold for now because every section's tools don't fit the sidebar's height (a short window):
+        all but the one of the page that's open, so nothing has to scroll."""
+        nav = self.nav
+        room = nav.viewport().height()
+        if room <= 0:
+            return set()
+        from .navbar import FULL_ROLE
+        need = sum(nav.item(r).data(FULL_ROLE) or nav.item(r).sizeHint().height() for r in range(nav.count())
+                   if nav.item(r).data(KIND_ROLE) != "space")
+        if need <= room:
+            self._nav_was_short = False
+            return set()
+        self._nav_was_short = True
+        here = NAV_OWNER.get(name, name)
+        wanted = getattr(self, "_nav_wanted", set())  # (opened by hand: it stays open, and the list scrolls)
+        return {n for n in self.nav_rows if n in all_tools.SECTION_BY_PAGE and n != here and n not in wanted}
+
+    def _nav_height_changed(self):
+        """The sidebar got taller or shorter: the sections fold or unfold to fit, then the room is measured."""
+        short = getattr(self, "_nav_was_short", None)
+        if hasattr(self, "stack") and hasattr(self, "_nav_shut") and short is not None:
+            self._show_nav_rows(self.current_page())  # (it measures the room itself)
+            return
+        self._fit_nav_room()
+
     def _fold_section(self, row: int, want: int):
         """A section opened or shut by hand (its arrow, or Right and Left): want 1 opens it, 0 shuts it, -1 the
-        other way round. One section is open at a time; going to another page opens that page's section."""
+        other way round. The others stay as they are; going to one of its pages opens it again."""
         name = self.nav_rows[row] if 0 <= row < len(self.nav_rows) else None
         if name not in all_tools.SECTION_BY_PAGE or self._compact_now():
             return
-        is_open = self._nav_open == name
+        shut = getattr(self, "_nav_shut", set())
+        wanted = getattr(self, "_nav_wanted", set())
+        is_open = name not in shut | self._nav_short(self.current_page())
         opening = (not is_open) if want < 0 else bool(want)
         if opening == is_open:
             return
-        self._nav_open = name if opening else None
+        if opening:
+            shut.discard(name)
+            wanted.add(name)
+        else:
+            shut.add(name)
+            wanted.discard(name)
+        self._nav_shut, self._nav_wanted = shut, wanted
         self._show_nav_rows(self.current_page(), animate=True)
 
     def _row_again(self, row: int):
