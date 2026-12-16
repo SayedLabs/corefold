@@ -76,10 +76,12 @@ def test_nothing_of_a_deep_row_is_drawn_over_the_size(page, qtbot, tmp_path):  #
     head = items.header()
     name_right = head.sectionViewportPosition(0) + head.sectionSize(0)
     shot = items.viewport().grab().toImage()
-    background = shot.pixelColor(items.viewport().width() - 3, rect.top() + 2)
     marked = 0
-    for x in range(name_right + 1, items.viewport().width() - 2):
-        for y in range(rect.top() + 1, rect.bottom()):
+    for y in range(rect.top() + 1, rect.bottom()):
+        # (each line against its own far end: lists are glass, a little lighter at the top, so the background
+        # changes from line to line)
+        background = shot.pixelColor(items.viewport().width() - 3, y)
+        for x in range(name_right + 1, items.viewport().width() - 2):
             if shot.pixelColor(x, y) != background:
                 marked += 1
     assert marked == 0
