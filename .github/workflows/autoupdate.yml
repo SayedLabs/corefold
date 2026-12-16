@@ -45,9 +45,11 @@ jobs:
           $newest = ($tags | Where-Object isLatest)[0].tagName.TrimStart("v")
           $from = if ($env:FROM) { $env:FROM.TrimStart("v") } else { ($tags | Where-Object { -not $_.isLatest })[0].tagName.TrimStart("v") }
           "from $from to $newest"
-          # (older releases have the installer under the app's earlier name; newer ones carry a copy under it too)
-          gh release download "v$from" -R $repo -p "Corefold-Setup-*.exe" -D old  # keep-name
-          $setup = (Get-ChildItem old -Filter "Corefold-Setup-*.exe")[0].FullName  # keep-name
+          # (releases before 2.0.0 only have the installer under the app's earlier name)
+          $pattern = if ([version]$from -lt [version]"2.0.0") { "Corefold-Setup-*.exe" } else { "RakizaCore-Setup-*.exe" }  # keep-name
+          gh release download "v$from" -R $repo -p $pattern -D old
+          if ($LASTEXITCODE) { throw "couldn't download the installer of $from" }
+          $setup = (Get-ChildItem old -Filter $pattern)[0].FullName
           # (only the installer: -Wait would also wait for the app it starts)
           (Start-Process $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru).WaitForExit()
           Start-Sleep 5

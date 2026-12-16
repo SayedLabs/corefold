@@ -2,7 +2,7 @@
 
 Rakiza Core's code is private. It lives in this repository. The downloads, the website and the
 problem reports live in the public repository named in `update-repo.txt` (`SayedLabs/rakiza-core`),
-because every copy of Rakiza Core, and of the app under its earlier names, looks for its updates there.
+because every copy of Rakiza Core looks for its updates there.
 Never make that repository private, rename it or delete it: every copy would stop updating, without
 saying so.
 
@@ -12,7 +12,7 @@ saying so.
 2. Here, open **Actions → Build Rakiza Core → Run workflow**, type the version (`2.3.0`) and click
    **Run workflow**. It runs every release check, then builds and tests the installer: about 40 minutes.
 3. In the public repository, open **Releases**. The new version is there as a **Draft**, with the
-   installer, the portable zip, `SHA256SUMS.txt`, the copy for old versions, FFmpeg's source code and
+   installer, the portable zip, `SHA256SUMS.txt`, FFmpeg's source code and
    What's new in English and Arabic. Check it, then click **Edit → Publish release**. From that moment
    every copy can update to it.
 4. Then run **Actions → Automatic update** here: a real older copy updates itself to it.

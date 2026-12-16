@@ -23,9 +23,8 @@ APP_NAME = "Rakiza Core"
 EXE_NAME = "RakizaCore.exe"
 PUBLISHER = "Rakiza Labs"
 # The app's earlier names (written only here in the app's code, never shown): used only to move over what those
-# versions left (settings, folders, the start-up entry) and to tidy up after them. Keep them: releases carry an
-# installer under each old name for that version's updater (build.ps1 -OldUpdaterCopy), so those copies still
-# land here.
+# versions left (settings, folders, the start-up entry) and to tidy up after them. Keep them: a copy under an
+# old name still lands here when it updates (through an older release) or when the new version is installed over it.
 PREV_NAME = "Corefold"   # keep-name (1.7.0 to 1.19)
 LEGACY_NAME = "Satsuma"  # keep-name (before 1.7.0)
 OLD_APP_NAMES = (PREV_NAME, LEGACY_NAME)  # newest first
