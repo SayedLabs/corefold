@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QListWidget, QSt
                                QStyleOptionViewItem, QWidget)
 
 from . import icons
+from .atomic import tokens
 from .theme import mix
 
 ICON_ROLE = Qt.UserRole + 1     # the row's icon in icons.py
@@ -23,6 +24,8 @@ FULL_ROLE = Qt.UserRole + 6     # the row's own height (it's lower only while it
 DOT = "•"                       # a badge that's only a dot (About: a new version is waiting)
 COMPACT_WIDTH = 64              # the sidebar with icons only
 COMPACT_BELOW = 120             # narrower than this, rows show their icon only
+ROW_PAD = 12                    # from a row's edge to its icon's slot (and to a heading's words)
+ICON = 18                       # a row's icon (thin lines: a size down from the buttons')
 CHEVRON_ROOM = 34               # the end of a section's row that only opens or shuts it (where its arrow is)
 FOLD_MS = 200                   # a section's tools folding in or out
 
@@ -57,29 +60,27 @@ class _Rows(QStyledItemDelegate):
         if kind == "space":  # (the room that keeps the last rows at the bottom)
             p.restore()
             return
-        if kind == "line":  # a hairline between Home and the sections
-            y = r.center().y()
-            p.setPen(QPen(t.border, 1))
+        if kind == "line":  # a hairline between two groups of rows
+            y = int(r.center().y()) + 0.5
+            p.setPen(QPen(nav.hairline(), 1))
             inset = 14 if compact else 12
-            p.drawLine(int(r.left() + inset), int(y), int(r.right() - inset), int(y))
+            p.drawLine(QPointF(r.left() + inset, y), QPointF(r.right() - inset, y))
             p.restore()
             return
         if not index.flags() & Qt.ItemIsSelectable:  # a heading (a short line when only icons show)
             if compact:
-                y = r.center().y()
-                p.setPen(QPen(t.border, 1))
-                p.drawLine(int(r.left() + 14), int(y), int(r.right() - 14), int(y))
-            else:
-                f = QFont(option.font)
-                f.setPointSizeF(max(6.5, option.font.pointSizeF() - 2.2))
-                f.setWeight(QFont.Weight.DemiBold)
-                if not rtl:  # (spaced-out letters would pull Arabic apart)
-                    f.setLetterSpacing(QFont.PercentageSpacing, 106)
+                y = int(r.center().y()) + 0.5
+                p.setPen(QPen(nav.hairline(), 1))
+                p.drawLine(QPointF(r.left() + 14, y), QPointF(r.right() - 14, y))
+            else:  # (small and quiet, in the words' own case: no capitals or spaced-out letters, so every
+                f = QFont(option.font)  # language reads the same way)
+                f.setPointSizeF(max(6.5, option.font.pointSizeF() - 1.5))
+                f.setWeight(QFont.Weight.Medium)
                 p.setFont(f)
                 p.setPen(t.muted)
-                box = r.adjusted(12, 6, -12, 0)
+                box = r.adjusted(ROW_PAD, 8, -ROW_PAD, 0)  # (in line with the rows' icons, nearer its own rows)
                 p.drawText(box, (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter | Qt.AlignAbsolute,
-                           text.upper())
+                           QFontMetrics(f).elidedText(text, Qt.ElideRight, int(box.width())))
             p.restore()
             return
         row = index.row()
@@ -92,22 +93,25 @@ class _Rows(QStyledItemDelegate):
             p.drawRoundedRect(r, 7, 7)
         elif hovered and not selected:  # (the page you're on has a pill that slides, see NavList.paintEvent)
             p.setPen(Qt.NoPen)
-            p.setBrush(mix(nav.ground(), t.text, 0.05))
+            p.setBrush(QColor(255, 255, 255, 12) if t.dark else QColor(255, 255, 255, 150))  # (glass, see-through)
             p.drawRoundedRect(r, 8, 8)
         ink = t.text if (selected or hovered or lifted) else mix(t.text, nav.ground(), 0.25)
         sub = kind == "tool" and not compact
         if sub:  # a tool under its section: a thin line down from the section's icon, the name in line with its
             ink = t.text if (selected or hovered) else mix(t.text, nav.ground(), 0.32)  # section's name
-            gx = r.right() - 12 - 10 if rtl else r.left() + 12 + 10
-            p.setPen(QPen(selected and (t.tokens.gold or t.accent) or t.border, 2 if selected else 1))
+            gx = r.right() - ROW_PAD - 10 if rtl else r.left() + ROW_PAD + 10
+            p.setPen(QPen(nav.hairline(), 1))
             p.drawLine(QPointF(gx, option.rect.top()), QPointF(gx, option.rect.bottom() + 1))
+            if selected:  # (the tool you're on: a short gold bar on the line)
+                p.setPen(QPen(t.tokens.gold or t.accent, 2, Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(QPointF(gx, r.top() + 7), QPointF(gx, r.bottom() - 7))
         name = None if sub else index.data(ICON_ROLE)
         show_icon = name and (compact or nav.show_icons)
         if compact:
-            icon_box = QRectF(r.center().x() - 10, r.center().y() - 10, 20, 20)
-        else:
-            x = r.right() - 12 - 20 if rtl else r.left() + 12
-            icon_box = QRectF(x, r.center().y() - 10, 20, 20)
+            icon_box = QRectF(r.center().x() - ICON / 2, r.center().y() - ICON / 2, ICON, ICON)
+        else:  # (in a 20-wide slot, so the icons, the search's magnifier and the tools' line share one axis)
+            x = r.right() - ROW_PAD - 10 if rtl else r.left() + ROW_PAD + 10
+            icon_box = QRectF(x - ICON / 2, r.center().y() - ICON / 2, ICON, ICON)
         if selected and not nav.on_canvas and not sub:  # (on the ink pill: light words and a gold icon)
             k = nav.settled()
             _fill, words, pill_gold = nav.pill_colours()
@@ -116,7 +120,10 @@ class _Rows(QStyledItemDelegate):
             gold = t.tokens.gold or ink
             if selected and not nav.on_canvas and not sub:
                 gold = mix(gold, pill_gold, k)
-            icons.paint(p, icon_box, name, gold if selected else ink)
+            # (a row you aren't on: its icon a step quieter than its name, so the names lead and the one gold
+            # icon is the only thing that stands out)
+            quiet = ink if (hovered or lifted) else mix(t.text, nav.ground(), 0.36)
+            icons.paint(p, icon_box, name, gold if selected else quiet)
         badge = index.data(BADGE_ROLE)
         if not compact:
             mark = badge == DOT
@@ -204,7 +211,7 @@ class _Rows(QStyledItemDelegate):
         elif badge:  # icons only: a dot on the icon
             p.setPen(Qt.NoPen)
             p.setBrush(t.accent)
-            p.drawEllipse(QRectF(icon_box.right() - 3, icon_box.top() - 2, 7, 7))
+            p.drawEllipse(QRectF(icon_box.right() - 3, icon_box.top() - 3, 7, 7))
         p.restore()
 
 
@@ -319,10 +326,13 @@ class NavList(QListWidget):
         """The settled pill: its fill, its words and its icon (the main button's colour, with the gold that
         shows on it)."""
         t = self.theme().tokens
-        fill = QColor(t.primary)
-        words = QColor(t.on_primary)
-        gold = QColor("#d9b36a") if fill.lightnessF() < 0.5 else QColor("#8a5f17")
-        return fill, words, gold
+        # a pane of glass over the sidebar, a little brighter than the rest of it; the usual words, the gold icon
+        fill = QColor(255, 255, 255, 24) if t.dark else QColor(255, 255, 255, 225)
+        return fill, QColor(t.text), QColor(t.gold or t.text)
+
+    def hairline(self) -> QColor:
+        """A thin line on the sidebar's glass (see-through, so it shows on the sky in both looks)."""
+        return QColor(255, 255, 255, 30) if self.theme().dark else QColor(40, 52, 100, 46)
 
     def ground(self) -> QColor:
         """The colour behind the rows (the window's backdrop, or the page area for the Settings list)."""
@@ -349,7 +359,21 @@ class NavList(QListWidget):
                 sub = index.data(KIND_ROLE) == "tool" and not self.compact()
                 k = 0.0 if sub else self.settled()  # (a tool under its section keeps the soft pill)
                 soft = t.tokens.hover if self.on_canvas else t.tokens.select
-                p.fillPath(path, mix(soft, self.pill_colours()[0], k) if k else soft)
+                if sub and not self.on_canvas:  # (a quieter pane of the same glass, beside its gold bar)
+                    p.fillPath(path, QColor(255, 255, 255, 18) if t.dark else QColor(255, 255, 255, 170))
+                elif not k:
+                    p.fillPath(path, soft)
+                else:  # (glass: see-through, so it fades in over the soft pill rather than mixing with it)
+                    if k < 1:
+                        p.fillPath(path, tokens.alpha(soft, round(255 * (1 - k))))
+                    glass = self.pill_colours()[0]
+                    p.fillPath(path, tokens.alpha(glass, round(glass.alpha() * k)))
+                    edge = QColor(255, 255, 255, 34) if t.dark else QColor(40, 52, 100, 30)
+                    p.setPen(QPen(tokens.alpha(edge, round(edge.alpha() * k)), 1))
+                    p.drawPath(path)
+                    if t.dark:  # (its top edge catches the light, like the cards')
+                        p.setPen(QPen(QColor(255, 255, 255, round(46 * k)), 1))
+                        p.drawLine(QPointF(pill.left() + 8, pill.top()), QPointF(pill.right() - 8, pill.top()))
                 p.end()
         super().paintEvent(e)
 
@@ -617,6 +641,36 @@ class NavList(QListWidget):
         if e.type() == QEvent.Type.LayoutDirectionChange:
             self._mark_y = None
         return super().event(e)
+
+
+class SidePane(QWidget):
+    """The sidebar itself: its glass comes from the stylesheet, and a hairline runs from edge to edge at each of
+    its rules (under the search, over the version), so it reads as a head, the rows and a foot."""
+
+    def __init__(self, theme_getter):
+        super().__init__()
+        self.theme = theme_getter
+        self.rules: list[QWidget] = []
+        self.setAttribute(Qt.WA_StyledBackground)
+
+    def rule(self) -> QWidget:
+        """A place in the layout for a hairline (drawn across the whole pane, past the layout's margins)."""
+        w = QWidget()
+        w.setFixedHeight(1)
+        w.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.rules.append(w)
+        return w
+
+    def paintEvent(self, e):
+        super().paintEvent(e)
+        p = QPainter(self)
+        dark = self.theme().dark
+        p.setPen(QPen(QColor(255, 255, 255, 22) if dark else QColor(40, 52, 100, 30), 1))
+        for w in self.rules:
+            if w.isVisibleTo(self):
+                y = w.geometry().top() + 0.5
+                p.drawLine(QPointF(0, y), QPointF(self.width(), y))
+        p.end()
 
 
 class EdgeHandle(QWidget):

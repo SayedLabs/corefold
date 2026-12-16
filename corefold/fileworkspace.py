@@ -47,6 +47,7 @@ def _gold(t) -> str:
     """The logo's gold: what's picked, the drop place under the mouse, links."""
     g = t.tokens.gold
     return g.name() if g is not None else _brand(t)[0]
+LEAD_INK = "#151a2d"  # words and icon on the gold lead button (Add files)
 PANEL_WIDTH = 372
 NARROW = 980          # (px) narrower than this, the side panel folds away until it's wanted
 OPS_SHOWN = 5         # operations shown in Activity at first (More shows the rest)
@@ -126,18 +127,40 @@ def css(t) -> str:
     row_soft = _soft(t, 0.14 if t.dark else 0.08)
     hover = QColor(teal).lighter(110 if t.dark else 92).name()
     lead = "right" if is_rtl() else "left"
+    # glass over the window's sky (atomic/backdrop.py): the cards see-through with a bright top edge, and what sits
+    # on a card (tiles, chips, rows) a faint frosted wash on top of it
+    from .atomic.tokens import rgba
+    card = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {rgba(p.glass_top)}, stop:1 {rgba(p.glass_bottom)})")
+    edge, rim = rgba(p.glass_edge), rgba(p.glass_rim)
+    foot = edge if t.dark else "rgba(40, 52, 100, 34)"
+    if t.dark:
+        inner, inner_hover = "rgba(255, 255, 255, 10)", "rgba(255, 255, 255, 22)"
+        inner_edge, inner_edge_hover = "rgba(255, 255, 255, 22)", "rgba(255, 255, 255, 46)"
+        field = "rgba(5, 7, 15, 90)"
+    else:
+        inner, inner_hover = "rgba(255, 255, 255, 130)", "rgba(255, 255, 255, 230)"
+        inner_edge, inner_edge_hover = "rgba(40, 52, 100, 30)", "rgba(40, 52, 100, 60)"
+        field = "rgba(255, 255, 255, 190)"
+    # the page's one lead button (Add files) in the gold of the Rakiza mark, like Home's; the category you're
+    # looking at as a pane of gold-tinted glass (rather than a block of the main colour, the loudest thing there)
+    lead_top, lead_bottom, lead_ink = "#e8c886", "#d9b36a", LEAD_INK
+    g = QColor(gold)
+    here = f"rgba({g.red()}, {g.green()}, {g.blue()}, {44 if t.dark else 30})"
     return f"""
-QWidget#filesWorkspace QPushButton#primary, QPushButton#addFiles, QPushButton#bigAction {{ background: {teal};
+QWidget#filesWorkspace QPushButton#primary, QPushButton#bigAction {{ background: {teal};
         border: 1px solid {teal}; color: {on_teal}; }}
-QWidget#filesWorkspace QPushButton#primary:hover, QPushButton#addFiles:hover, QPushButton#bigAction:hover {{
+QWidget#filesWorkspace QPushButton#primary:hover, QPushButton#bigAction:hover {{
         background: {hover}; border-color: {hover}; }}
+QPushButton#addFiles {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {lead_top}, stop:1 {lead_bottom});
+        border: 1px solid {lead_bottom}; border-top-color: #f3dca8; color: {lead_ink}; }}
+QPushButton#addFiles:hover {{ background: {lead_top}; border-color: {lead_top}; }}
 QPushButton#bigAction:disabled, QPushButton#addFiles:disabled, QWidget#filesWorkspace QPushButton#primary:disabled {{
         background: {p.select.name()}; border-color: {p.select.name()}; color: {p.faint.name()}; }}
 QPushButton#addFiles {{ border-radius: 10px; padding: 0 18px; font-weight: 700; min-height: 38px; max-height: 38px; }}
 QPushButton#bigAction {{ border-radius: 10px; padding: 0 16px; font-weight: 700; font-size: 15px; min-height: 44px; }}
 QPushButton#allTools {{ border-radius: 10px; padding: 0 14px; min-height: 38px; max-height: 38px; font-weight: 600; }}
 QLineEdit#toolSearch {{ border-radius: 10px; padding: 0 10px; min-height: 38px; max-height: 38px;
-        background: {p.surface.name()}; border: 1px solid {p.line_strong.name()}; }}
+        background: {field}; border: 1px solid {inner_edge}; }}
 QLineEdit#toolSearch:focus {{ border-color: {gold}; }}
 QComboBox#saveTo, QLineEdit#outputName {{ min-height: 30px; border-radius: 8px; }}
 QLabel#fieldLabel {{ font-weight: 600; }}
@@ -149,48 +172,49 @@ QLabel#panelTitle {{ font-size: 16px; font-weight: 700; }}
 QWidget#filesWorkspace QPushButton#link {{ background: transparent; border: none; padding: 2px 4px; color: {gold};
         font-weight: 600; text-align: {lead}; }}
 QWidget#filesWorkspace QPushButton#link:hover {{ text-decoration: underline; }}
-QFrame#filesCard {{ background: {p.surface.name()}; border: 1px solid {p.border.name()}; border-radius: 14px; }}
+QFrame#filesCard {{ background: {card}; border: 1px solid {edge}; border-top-color: {rim}; border-bottom-color: {foot};
+        border-radius: 14px; }}
 QFrame#filesCard[bare="true"] {{ background: transparent; border: none; }}
 QLabel#libTitle {{ font-size: 16px; font-weight: 700; }}
 QFrame#vline {{ background: {p.line_strong.name()}; }}
-QFrame#libTile {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 12px; }}
-QFrame#libTile:hover {{ background: {p.hover.name()}; border-color: {p.line_strong.name()}; }}
+QFrame#libTile {{ background: {inner}; border: 1px solid {inner_edge}; border-radius: 12px; }}
+QFrame#libTile:hover {{ background: {inner_hover}; border-color: {inner_edge_hover}; }}
 QFrame#libTile:focus {{ border-color: {gold}; }}
 QFrame#libTile[picked="true"] {{ border-color: {gold}; background: {soft}; }}
-QFrame#comingTile {{ background: transparent; border: 1px dashed {p.line_strong.name()}; border-radius: 12px; }}
+QFrame#comingTile {{ background: transparent; border: 1px dashed {inner_edge_hover}; border-radius: 12px; }}
 QLabel#tileName {{ font-weight: 600; font-size: 13px; }}
 QLabel#tileLine {{ color: {p.muted.name()}; font-size: 11px; }}
 QLabel#statusPill {{ background: {p.raised.name()}; border: 1px solid {p.line_strong.name()}; border-radius: 8px;
         padding: 0 6px; color: {p.muted.name()}; font-weight: 600; font-size: 11px; }}
-QLabel#fitNote {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-{lead}: 3px solid {p.warning.name()};
+QLabel#fitNote {{ background: {inner}; border: 1px solid {inner_edge}; border-{lead}: 3px solid {p.warning.name()};
         border-radius: 8px; padding: 7px 10px; }}
-QLabel#fitStop {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-{lead}: 3px solid {p.danger.name()};
+QLabel#fitStop {{ background: {inner}; border: 1px solid {inner_edge}; border-{lead}: 3px solid {p.danger.name()};
         border-radius: 8px; padding: 7px 10px; }}
 QPushButton#slot {{ padding: 5px 12px; border-radius: 8px; }}
 QPushButton#slot:checked {{ background: {soft}; border-color: {gold}; }}
-QPushButton#chip {{ background: transparent; border: 1px solid {p.line_strong.name()}; border-radius: 13px;
+QPushButton#chip {{ background: transparent; border: 1px solid {inner_edge_hover}; border-radius: 13px;
         padding: 3px 14px; min-height: 20px; color: {p.text.name()}; font-weight: 600; }}
-QPushButton#chip:hover {{ background: {p.hover.name()}; }}
-QPushButton#chip:checked {{ background: {teal}; border-color: {teal}; color: {on_teal}; }}
-QPushButton#toolChip {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 10px;
+QPushButton#chip:hover {{ background: {inner_hover}; }}
+QPushButton#chip:checked {{ background: {here}; border-color: {gold}; color: {p.text.name()}; }}
+QPushButton#toolChip {{ background: {inner}; border: 1px solid {inner_edge}; border-radius: 10px;
         padding: 6px 12px; }}
-QPushButton#toolChip:hover {{ background: {p.hover.name()}; border-color: {p.line_strong.name()}; }}
+QPushButton#toolChip:hover {{ background: {inner_hover}; border-color: {inner_edge_hover}; }}
 QPushButton#toolChip:checked {{ background: {soft}; border: 2px solid {gold}; padding: 5px 11px; }}
 QTreeWidget#fileTable {{ background: transparent; border: none; }}
-QTreeWidget#fileTable::item {{ padding: 4px 2px; border-bottom: 1px solid {p.border.name()}; }}
+QTreeWidget#fileTable::item {{ padding: 4px 2px; border-bottom: 1px solid {inner_edge}; }}
 QTreeWidget#fileTable::item:selected {{ background: {row_soft}; color: {p.text.name()}; }}
-QTreeWidget#fileTable::item:hover:!selected {{ background: {p.hover.name()}; }}
-QTreeWidget#fileTable QHeaderView::section {{ background: {p.surface.name()}; border: none;
-        border-bottom: 1px solid {p.border.name()}; padding: 10px 4px; font-weight: 600; font-size: 12px;
+QTreeWidget#fileTable::item:hover:!selected {{ background: {inner_hover}; }}
+QTreeWidget#fileTable QHeaderView::section {{ background: transparent; border: none;
+        border-bottom: 1px solid {inner_edge}; padding: 10px 4px; font-weight: 600; font-size: 12px;
         color: {p.muted.name()}; }}
-QFrame#mergeRow {{ background: {p.canvas.name()}; border: 1px solid {p.border.name()}; border-radius: 10px; }}
+QFrame#mergeRow {{ background: {inner}; border: 1px solid {inner_edge}; border-radius: 10px; }}
 QListWidget#mergeList {{ background: transparent; border: none; outline: none; }}
 QListWidget#mergeList::item {{ background: transparent; border: none; padding: 0; }}
 QLabel#orderNumber {{ background: {p.raised.name()}; border: 1px solid {p.line_strong.name()}; border-radius: 5px;
         padding: 0 6px; color: {p.muted.name()}; }}
 QProgressBar#opBar {{ background: {p.select.name()}; border: none; border-radius: 3px; min-height: 6px; max-height: 6px; }}
 QProgressBar#opBar::chunk {{ background: {teal}; border-radius: 3px; }}
-QFrame#activityRow {{ border-top: 1px solid {p.border.name()}; }}
+QFrame#activityRow {{ border-top: 1px solid {inner_edge}; }}
 """
 
 
@@ -718,14 +742,16 @@ class DropArea(QFrame):
         super().leaveEvent(e)
 
     def paintEvent(self, _e):
-        """A thin dashed edge (the logo's teal under the mouse), on a faint wash when it's the whole card."""
+        """A thin dashed edge on a faint pane of glass (both in the logo's gold under the mouse)."""
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         t = self.ws.t
         hot = getattr(self, "_hot", False)
-        edge = QColor(_gold(t)) if hot else QColor(t.tokens.line_strong)
-        wash = QColor(_gold(t)) if hot else QColor(t.tokens.text)  # (quiet paper; a touch of gold under the mouse)
-        wash.setAlpha((16 if hot else 5) if self.big else (12 if hot else 0))
+        # (the edge and the wash are see-through, to show on the sky behind: a solid grey line was lost on it)
+        quiet = QColor(255, 255, 255, 76) if t.dark else QColor(40, 52, 100, 96)
+        edge = QColor(_gold(t)) if hot else quiet
+        wash = QColor(_gold(t)) if hot else QColor("#ffffff")  # (a pane of glass; a touch of gold under the mouse)
+        wash.setAlpha(16 if hot else (8 if t.dark else 70))
         pen = QPen(edge, 1.3, Qt.CustomDashLine)
         pen.setDashPattern([5, 4])
         p.setPen(pen)
@@ -2150,7 +2176,7 @@ class FilesWorkspace(QWidget):
         head.addWidget(self.tools_btn, 0, Qt.AlignVCenter)
         self.all_btn = _icon_button("more_horizontal", t.tokens.muted, tr("All tools"), self._all_menu, 38)
         head.addWidget(self.all_btn, 0, Qt.AlignVCenter)
-        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(_brand(t)[1]))
+        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(LEAD_INK))
         head.addWidget(self.add_btn, 0, Qt.AlignVCenter)
         return box
 

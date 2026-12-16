@@ -13,12 +13,13 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPen
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QIcon, QLinearGradient, QPainter, QPainterPath, QPen,
+                           QRadialGradient)
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLayout, QLabel, QListView,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
-from . import tokens
+from . import backdrop, tokens
 from .tokens import MOTION, RADIUS, alpha, mix
 
 TRACK_W, TRACK_H = 40, 20
@@ -344,8 +345,8 @@ class GlowPanel(QFrame):
 
 
 class InkPanel(QFrame):
-    """Home's welcome: a card in the ink of the Rakiza mark (on paper in light mode; a raised card in dark mode),
-    with light words and the gold main button (see theme.py, QWidget#inkPanel)."""
+    """Home's welcome: in dark mode a pane of glass with a warm glow in its corner (the gold of the Rakiza mark); in
+    light mode a pane of the night sky, with light words and the gold main button (see theme.py, QWidget#inkPanel)."""
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
@@ -356,12 +357,65 @@ class InkPanel(QFrame):
         t = tokens.current()
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
+        box = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         path = QPainterPath()
-        path.addRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), RADIUS["xl"], RADIUS["xl"])
-        p.fillPath(path, QColor("#1a2420") if not t.dark else t.raised)
+        path.addRoundedRect(box, RADIUS["xl"], RADIUS["xl"])
+        down = QLinearGradient(box.topLeft(), box.bottomLeft())
         if t.dark:
-            p.setPen(QPen(t.line_strong, 1))
-            p.drawPath(path)
+            down.setColorAt(0, t.glass_top or QColor(34, 41, 70, 170))
+            down.setColorAt(1, t.glass_bottom or QColor(22, 27, 48, 185))
+        else:
+            down.setColorAt(0, QColor("#1b2244"))
+            down.setColorAt(1, QColor("#10142b"))
+        p.fillPath(path, down)
+        rtl = self.isRightToLeft()
+        # the light: where the sky's orb is above the card (atomic/backdrop.py), so in dark mode the card looks lit
+        # by it, and in light mode the pane of night has the same orb at its own top edge
+        win = self.window()
+        orb = (1 - backdrop.ORB) if rtl else backdrop.ORB
+        x = win.width() * orb - (self.mapTo(win, QPoint(0, 0)).x() if win is not self else 0)
+        x = min(max(x, box.left() + box.width() * 0.15), box.right() - box.width() * 0.15)
+        top = QPointF(x, box.top())
+        p.setClipPath(path)
+        lights = ([(box.height() * 1.7, QColor(132, 146, 255, 46))] if t.dark else
+                  [(box.height() * 2.2, QColor(96, 110, 230, 70)), (box.height() * 0.75, QColor(176, 188, 255, 80)),
+                   (box.height() * 0.2, QColor(255, 255, 255, 190))])
+        for radius, colour in lights:
+            g = QRadialGradient(top, max(radius, 1.0))
+            g.setColorAt(0, colour)
+            g.setColorAt(0.35, alpha(colour, round(colour.alpha() * 0.42)))
+            g.setColorAt(1, alpha(colour, 0))
+            p.fillRect(box, g)
+        # (and a little of the Rakiza mark's gold, low in the corner by the main button)
+        low = QPointF(box.right() if rtl else box.left(), box.bottom())
+        g = QRadialGradient(low, max(box.width() * 0.3, 1.0))
+        g.setColorAt(0, QColor(217, 179, 106, 30 if t.dark else 40))
+        g.setColorAt(1, QColor(217, 179, 106, 0))
+        p.fillRect(box, g)
+        if not t.dark:  # (a few stars in the light mode's pane of night: on the side away from the words, not by the orb)
+            p.setPen(Qt.NoPen)
+            for fx, fy, size, bright in ((0.62, 0.18, 1.1, 150), (0.71, 0.55, 0.8, 110), (0.83, 0.32, 1.3, 170),
+                                         (0.9, 0.7, 0.8, 90), (0.55, 0.78, 0.7, 80), (0.77, 0.12, 0.7, 100),
+                                         (0.95, 0.22, 0.9, 120), (0.48, 0.3, 0.6, 70)):
+                sx = box.left() + box.width() * ((1 - fx) if rtl else fx)
+                if abs(sx - x) < box.height() * 0.5 and fy < 0.5:
+                    continue
+                p.setBrush(QColor(225, 232, 255, bright))
+                p.drawEllipse(QPointF(sx, box.top() + box.height() * fy), size, size)
+        p.setClipping(False)
+        edge = QColor(255, 255, 255, 26 if t.dark else 20)
+        p.setPen(QPen(edge, 1))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+        # (the top edge catches the light, most under the orb)
+        at = min(max((x - box.left()) / max(box.width(), 1.0), 0.05), 0.95)
+        rim = QLinearGradient(box.topLeft(), box.topRight())
+        rim.setColorAt(0, QColor(255, 255, 255, 14))
+        rim.setColorAt(at, QColor(255, 255, 255, 150 if t.dark else 120))
+        rim.setColorAt(1, QColor(255, 255, 255, 14))
+        p.setPen(QPen(rim, 1))
+        r = RADIUS["xl"]
+        p.drawLine(QPointF(box.left() + r, box.top()), QPointF(box.right() - r, box.top()))
         p.end()
 
 
@@ -557,25 +611,29 @@ class SearchButton(QPushButton):
         rtl = self.layoutDirection() == Qt.RightToLeft
         fm = QFontMetrics(self.font())
         if self.glyph is not None:
-            ix = r.right() - 12 - 16 if rtl else r.left() + 12
+            ix = r.right() - 14 - 16 if rtl else r.left() + 14  # (on the axis of the sidebar rows' icons)
             self.glyph.paint(p, QRect(int(ix), int(r.center().y() - 8), 16, 16))
         small = self.font()
         small.setPointSizeF(max(6.5, small.pointSizeF() * 0.8))
         small.setWeight(small.Weight.DemiBold)
         sfm = QFontMetrics(small)
-        kw = sfm.horizontalAdvance(self.keys) + 12
-        kx = r.left() + 6 if rtl else r.right() - 6 - kw
-        key = QRectF(kx, r.center().y() - 10, kw, 20)
-        p.setPen(QPen(t.border, 1))
-        p.setBrush(t.canvas)
-        p.drawRoundedRect(key, 6, 6)
+        # each key on its own small cap ("Ctrl" "K"), always in the order they're pressed
+        caps = [(k, max(20, sfm.horizontalAdvance(k) + 10)) for k in self.keys.split()]
+        kw = sum(w for _, w in caps) + 4 * (len(caps) - 1)
+        kx = r.left() + 7 if rtl else r.right() - 7 - kw
         p.setFont(small)
-        p.setPen(t.muted)
-        p.drawText(key, Qt.AlignCenter, self.keys)
+        for k, w in caps:
+            key = QRectF(kx, r.center().y() - 10, w, 20)
+            p.setPen(QPen(t.border, 1))
+            p.setBrush(t.canvas)
+            p.drawRoundedRect(key, 5, 5)
+            p.setPen(t.muted)
+            p.drawText(key, Qt.AlignCenter, k)
+            kx += w + 4
         p.setFont(self.font())
         p.setPen(t.muted if hover else t.subtle)
-        text = QRectF(r.left() + kw + 12, r.top(), r.width() - kw - 46, r.height()) if rtl else \
-            QRectF(r.left() + 36, r.top(), r.width() - kw - 46, r.height())
+        text = QRectF(r.left() + kw + 14, r.top(), r.width() - kw - 56, r.height()) if rtl else \
+            QRectF(r.left() + 42, r.top(), r.width() - kw - 56, r.height())
         p.drawText(text, (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter | Qt.AlignAbsolute,
                    fm.elidedText(self.hint, Qt.ElideRight, int(text.width())))
         if self.hasFocus():
