@@ -1,0 +1,133 @@
+2026-12-16 04:59:11,674 INFO starting Rakiza Core 0.0.58-measure
+2026-12-16 04:59:11,897 INFO memory Qt started: 58.9 MB working set, 31.8 MB private, 267 modules
+2026-12-16 04:59:11,903 INFO memory look applied: 59.7 MB working set, 31.8 MB private, 267 modules
+2026-12-16 04:59:11,943 INFO memory tray icon shown: 65.1 MB working set, 35.0 MB private, 268 modules new: corefold
+2026-12-16 04:59:11,969 INFO tools in use: converter, pdf, archive, unlock, rename, hash, backup, space, uninstaller, startup, network, changes, cloud; resting for now: viewer, capture, clipboard, scan, colors, awake, organizer
+2026-12-16 04:59:11,982 INFO memory in the tray: 68.5 MB working set, 37.5 MB private, 269 modules new: corefold
+2026-12-16 04:59:15,347 INFO right-click menu updated
+2026-12-16 04:59:16,995 INFO archive files open with Rakiza Core
+2026-12-16 04:59:16,996 INFO pdf files open with Rakiza Core
+2026-12-16 04:59:51,991 INFO memory before the first tidy: 72.9 MB working set, 41.0 MB private, 290 modules new: _csv corefold csv hmac secrets tarfile
+2026-12-16 04:59:57,008 INFO tidied up memory
+2026-12-16 04:59:57,008 INFO memory tidied: 3.3 MB working set, 41.0 MB private, 290 modules
+2026-12-16 05:03:25,645 INFO memory before the window: 11.1 MB working set, 40.8 MB private, 290 modules
+2026-12-16 05:03:25,778 INFO memory page Home: 40.3 MB working set, 46.4 MB private, 296 modules new: corefold
+2026-12-16 05:03:26,003 INFO memory window built: 44.7 MB working set, 49.9 MB private, 296 modules
+2026-12-16 05:03:26,005 INFO memory page Home: 44.7 MB working set, 49.9 MB private, 296 modules
+2026-12-16 05:03:26,093 INFO window opened in 0.45 s: made 0.36 (sidebar 0.03, Home 0.07, Converter 0.01, page opened 0.18, laid out 0.04), brought up to date 0.00, shown 0.09, drawn 0.00
+2026-12-16 05:03:28,291 INFO memory page Home, 2.5 s later: 70.2 MB working set, 58.4 MB private, 304 modules new: corefold
+2026-12-16 05:03:28,498 INFO memory page Home, 2.5 s later: 70.3 MB working set, 58.4 MB private, 304 modules
+2026-12-16 05:03:49,858 INFO memory page Converter: 117.3 MB working set, 82.6 MB private, 308 modules new: corefold
+2026-12-16 05:03:52,380 INFO memory page Converter, 2.5 s later: 117.5 MB working set, 82.7 MB private, 308 modules
+2026-12-16 05:03:53,082 INFO memory page Apps: 119.3 MB working set, 83.2 MB private, 309 modules new: corefold
+2026-12-16 05:03:55,580 INFO memory page Apps, 2.5 s later: 129.8 MB working set, 86.2 MB private, 311 modules new: corefold encodings
+2026-12-16 05:04:28,225 INFO memory page History: 130.8 MB working set, 86.1 MB private, 311 modules
+2026-12-16 05:04:30,723 INFO memory page History, 2.5 s later: 131.0 MB working set, 86.1 MB private, 311 modules
+2026-12-16 05:04:31,415 INFO memory page Look: 131.1 MB working set, 86.1 MB private, 311 modules
+2026-12-16 05:04:33,924 INFO memory page Look, 2.5 s later: 131.3 MB working set, 86.1 MB private, 311 modules
+2026-12-16 05:04:34,588 INFO memory page PDF: 131.3 MB working set, 86.1 MB private, 311 modules
+2026-12-16 05:04:37,092 INFO memory page PDF, 2.5 s later: 131.4 MB working set, 86.7 MB private, 311 modules
+2026-12-16 05:04:38,845 INFO memory page Files: 134.8 MB working set, 89.6 MB private, 311 modules
+2026-12-16 05:04:41,343 INFO memory page Files, 2.5 s later: 135.6 MB working set, 91.4 MB private, 311 modules
+2026-12-16 05:04:42,970 INFO memory page Startup: 136.3 MB working set, 91.7 MB private, 313 modules new: corefold
+2026-12-16 05:04:45,515 INFO memory page Startup, 2.5 s later: 140.5 MB working set, 93.6 MB private, 321 modules new: _elementtree pyexpat xml
+2026-12-16 05:04:47,135 INFO memory page Computer: 141.5 MB working set, 94.5 MB private, 321 modules
+2026-12-16 05:04:49,656 INFO memory page Computer, 2.5 s later: 141.7 MB working set, 94.7 MB private, 321 modules
+2026-12-16 05:04:51,324 INFO memory page Changes: 142.1 MB working set, 95.2 MB private, 321 modules
+2026-12-16 05:04:53,828 INFO memory page Changes, 2.5 s later: 143.2 MB working set, 96.1 MB private, 321 modules
+2026-12-16 05:06:27,365 INFO tidied up memory
+2026-12-16 05:06:27,366 INFO memory tidied: 3.5 MB working set, 86.0 MB private, 321 modules
+2026-12-16 05:10:02,445 INFO job 1: image:webp on 1 item(s)
+2026-12-16 05:10:51,389 INFO tidied up memory
+2026-12-16 05:10:51,390 INFO memory tidied: 3.6 MB working set, 89.5 MB private, 358 modules new: PIL _decimal _pi_heif decimal fractions numbers pi_heif
+2026-12-16 05:11:11,659 INFO job 2: image:cutout on 1 item(s)
+2026-12-16 05:11:12,300 INFO background remover helper started
+2026-12-16 05:11:58,342 INFO tidied up memory
+2026-12-16 05:11:58,344 INFO memory tidied: 3.5 MB working set, 90.9 MB private, 361 modules new: _multiprocessing corefold multiprocessing
+2026-12-16 05:12:16,311 INFO job 3: video:mp3 on 1 item(s)
+2026-12-16 05:12:19,444 INFO job 4: video:gif on 1 item(s)
+2026-12-16 05:13:09,432 INFO tidied up memory
+2026-12-16 05:13:09,434 INFO memory tidied: 3.5 MB working set, 90.9 MB private, 361 modules
+2026-12-16 05:13:21,695 INFO memory before the window: 9.5 MB working set, 90.9 MB private, 361 modules
+2026-12-16 05:13:21,776 INFO memory page Changes: 33.3 MB working set, 91.5 MB private, 361 modules
+2026-12-16 05:13:21,835 INFO memory window built: 39.5 MB working set, 91.8 MB private, 361 modules
+2026-12-16 05:13:21,841 INFO memory page Home: 39.8 MB working set, 91.8 MB private, 361 modules
+2026-12-16 05:13:23,902 INFO memory page Apps: 62.3 MB working set, 96.6 MB private, 361 modules
+2026-12-16 05:13:24,435 INFO memory page Changes, 2.5 s later: 72.9 MB working set, 98.1 MB private, 361 modules
+2026-12-16 05:13:24,435 INFO memory page Home, 2.5 s later: 72.9 MB working set, 98.1 MB private, 361 modules
+2026-12-16 05:13:26,417 INFO memory page Apps, 2.5 s later: 73.9 MB working set, 98.3 MB private, 361 modules
+2026-12-16 05:13:29,753 INFO job 5: image:jpg on 1 item(s)
+2026-12-16 05:13:32,317 INFO memory page Home: 75.3 MB working set, 98.5 MB private, 363 modules new: PIL
+2026-12-16 05:13:34,513 INFO memory page Apps: 23.2 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:34,818 INFO memory page Home, 2.5 s later: 36.3 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:37,006 INFO memory page Apps, 2.5 s later: 36.4 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:40,384 INFO job 6: image:jpg on 1 item(s)
+2026-12-16 05:13:42,932 INFO memory page Home: 44.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:45,124 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:45,434 INFO memory page Home, 2.5 s later: 35.8 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:47,625 INFO memory page Apps, 2.5 s later: 35.8 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:50,996 INFO job 7: image:jpg on 1 item(s)
+2026-12-16 05:13:53,524 INFO memory page Home: 43.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:55,717 INFO memory page Apps: 23.2 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:56,028 INFO memory page Home, 2.5 s later: 35.9 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:13:58,216 INFO memory page Apps, 2.5 s later: 36.0 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:01,598 INFO job 8: image:jpg on 1 item(s)
+2026-12-16 05:14:04,124 INFO memory page Home: 43.6 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:06,320 INFO memory page Apps: 23.2 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:06,629 INFO memory page Home, 2.5 s later: 36.0 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:08,830 INFO memory page Apps, 2.5 s later: 36.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:12,207 INFO job 9: image:jpg on 1 item(s)
+2026-12-16 05:14:14,755 INFO memory page Home: 43.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:16,944 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:17,269 INFO memory page Home, 2.5 s later: 35.9 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:19,475 INFO memory page Apps, 2.5 s later: 36.0 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:22,834 INFO job 10: image:jpg on 1 item(s)
+2026-12-16 05:14:25,358 INFO memory page Home: 43.6 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:27,553 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:27,863 INFO memory page Home, 2.5 s later: 35.9 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:30,065 INFO memory page Apps, 2.5 s later: 36.0 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:33,450 INFO job 11: image:jpg on 1 item(s)
+2026-12-16 05:14:35,960 INFO memory page Home: 43.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:38,149 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:38,476 INFO memory page Home, 2.5 s later: 35.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:40,650 INFO memory page Apps, 2.5 s later: 35.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:44,043 INFO job 12: image:jpg on 1 item(s)
+2026-12-16 05:14:46,546 INFO memory page Home: 43.3 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:48,736 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:49,044 INFO memory page Home, 2.5 s later: 35.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:51,247 INFO memory page Apps, 2.5 s later: 37.9 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:54,608 INFO job 13: image:jpg on 1 item(s)
+2026-12-16 05:14:57,147 INFO memory page Home: 43.7 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:59,350 INFO memory page Apps: 23.1 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:14:59,661 INFO memory page Home, 2.5 s later: 35.5 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:15:01,854 INFO memory page Apps, 2.5 s later: 35.6 MB working set, 98.5 MB private, 363 modules
+2026-12-16 05:15:05,223 INFO job 14: image:jpg on 1 item(s)
+2026-12-16 05:15:50,702 INFO tidied up memory
+2026-12-16 05:15:50,702 INFO memory tidied: 3.4 MB working set, 98.2 MB private, 363 modules
+2026-12-16 05:16:35,384 INFO tidied up memory
+2026-12-16 05:16:35,386 INFO memory tidied: 3.5 MB working set, 90.0 MB private, 363 modules
+2026-12-16 05:18:02,759 INFO memory before the window: 10.0 MB working set, 90.0 MB private, 363 modules
+2026-12-16 05:18:02,842 INFO memory page Apps: 33.4 MB working set, 91.4 MB private, 363 modules
+2026-12-16 05:18:02,951 INFO memory window built: 39.8 MB working set, 92.0 MB private, 363 modules
+2026-12-16 05:18:02,962 INFO memory page Home: 40.2 MB working set, 92.0 MB private, 363 modules
+2026-12-16 05:18:03,030 INFO window opened in 0.27 s: made 0.19 (Home 0.03, Converter 0.01, page opened 0.03, laid out 0.09, filled 0.01), brought up to date 0.02, shown 0.06, drawn 0.00
+2026-12-16 05:18:05,464 INFO memory page Apps, 2.5 s later: 67.9 MB working set, 96.9 MB private, 363 modules
+2026-12-16 05:18:05,464 INFO memory page Home, 2.5 s later: 67.9 MB working set, 96.9 MB private, 363 modules
+2026-12-16 05:20:06,934 INFO tidied up memory
+2026-12-16 05:20:06,936 INFO memory tidied: 3.4 MB working set, 96.5 MB private, 363 modules
+2026-12-16 05:20:37,098 INFO memory page Space: 54.7 MB working set, 99.5 MB private, 366 modules new: corefold
+2026-12-16 05:20:39,598 INFO memory page Space, 2.5 s later: 75.5 MB working set, 108.0 MB private, 454 modules new: _contextvars _wmi contextvars numpy platform
+2026-12-16 05:22:11,177 INFO space map made: 270,902 files, 38,841 folders
+2026-12-16 05:22:16,222 INFO memory page Home: 120.0 MB working set, 148.1 MB private, 454 modules
+2026-12-16 05:22:18,749 INFO memory page Home, 2.5 s later: 120.8 MB working set, 148.1 MB private, 454 modules
+2026-12-16 05:27:16,301 INFO space let go of 1 map(s)
+2026-12-16 05:29:28,333 INFO tidied up memory
+2026-12-16 05:29:28,335 INFO memory tidied: 3.6 MB working set, 130.7 MB private, 454 modules
+2026-12-16 05:30:31,281 INFO archive window opened (30 items)
+2026-12-16 05:30:37,617 INFO starting Rakiza Core 0.0.58-measure
+2026-12-16 05:30:37,667 INFO memory Qt started: 58.8 MB working set, 31.5 MB private, 267 modules
+2026-12-16 05:30:37,669 INFO memory look applied: 59.0 MB working set, 31.5 MB private, 267 modules
+2026-12-16 05:30:37,702 INFO memory tray icon shown: 64.7 MB working set, 34.8 MB private, 268 modules new: corefold
+2026-12-16 05:30:37,725 INFO tools in use: converter, pdf, archive, unlock, rename, hash, backup, space, uninstaller, startup, network, changes, cloud; resting for now: viewer, capture, clipboard, scan, colors, awake, organizer
+2026-12-16 05:30:37,727 INFO memory in the tray: 68.1 MB working set, 37.2 MB private, 269 modules new: corefold
+2026-12-16 05:30:38,355 INFO archive window opened (30 items)
