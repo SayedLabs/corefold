@@ -611,25 +611,29 @@ class SearchButton(QPushButton):
         rtl = self.layoutDirection() == Qt.RightToLeft
         fm = QFontMetrics(self.font())
         if self.glyph is not None:
-            ix = r.right() - 12 - 16 if rtl else r.left() + 12
+            ix = r.right() - 14 - 16 if rtl else r.left() + 14  # (on the axis of the sidebar rows' icons)
             self.glyph.paint(p, QRect(int(ix), int(r.center().y() - 8), 16, 16))
         small = self.font()
         small.setPointSizeF(max(6.5, small.pointSizeF() * 0.8))
         small.setWeight(small.Weight.DemiBold)
         sfm = QFontMetrics(small)
-        kw = sfm.horizontalAdvance(self.keys) + 12
-        kx = r.left() + 6 if rtl else r.right() - 6 - kw
-        key = QRectF(kx, r.center().y() - 10, kw, 20)
-        p.setPen(QPen(t.border, 1))
-        p.setBrush(t.canvas)
-        p.drawRoundedRect(key, 6, 6)
+        # each key on its own small cap ("Ctrl" "K"), always in the order they're pressed
+        caps = [(k, max(20, sfm.horizontalAdvance(k) + 10)) for k in self.keys.split()]
+        kw = sum(w for _, w in caps) + 4 * (len(caps) - 1)
+        kx = r.left() + 7 if rtl else r.right() - 7 - kw
         p.setFont(small)
-        p.setPen(t.muted)
-        p.drawText(key, Qt.AlignCenter, self.keys)
+        for k, w in caps:
+            key = QRectF(kx, r.center().y() - 10, w, 20)
+            p.setPen(QPen(t.border, 1))
+            p.setBrush(t.canvas)
+            p.drawRoundedRect(key, 5, 5)
+            p.setPen(t.muted)
+            p.drawText(key, Qt.AlignCenter, k)
+            kx += w + 4
         p.setFont(self.font())
         p.setPen(t.muted if hover else t.subtle)
-        text = QRectF(r.left() + kw + 12, r.top(), r.width() - kw - 46, r.height()) if rtl else \
-            QRectF(r.left() + 36, r.top(), r.width() - kw - 46, r.height())
+        text = QRectF(r.left() + kw + 14, r.top(), r.width() - kw - 56, r.height()) if rtl else \
+            QRectF(r.left() + 42, r.top(), r.width() - kw - 56, r.height())
         p.drawText(text, (Qt.AlignRight if rtl else Qt.AlignLeft) | Qt.AlignVCenter | Qt.AlignAbsolute,
                    fm.elidedText(self.hint, Qt.ElideRight, int(text.width())))
         if self.hasFocus():

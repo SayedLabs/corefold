@@ -766,16 +766,16 @@ class MainWindow(QWidget):
         self.setAcceptDrops(True)      # files can be dropped anywhere on the window
         self._placed = False
 
-        sidebar = QWidget()
+        from .navbar import EdgeHandle, NavList, SidePane
+        sidebar = SidePane(lambda: self.c.theme)
         sidebar.setObjectName("sidebar")
-        sidebar.setAttribute(Qt.WA_StyledBackground)
         self.sidebar = sidebar
-        # the menu button (icons only, or names too), the logo and the name
+        # the logo and the name, and at the row's far end the menu button (icons only, or names too)
         self.menu_btn = QPushButton()
         self.menu_btn.setObjectName("navToggle")
         self.menu_btn.setCursor(Qt.PointingHandCursor)
-        self.menu_btn.setFixedSize(38, 36)
-        self.menu_btn.setIconSize(QSize(18, 18))
+        self.menu_btn.setFixedSize(32, 32)
+        self.menu_btn.setIconSize(QSize(16, 16))
         self.menu_btn.clicked.connect(self.toggle_nav)
         self.logo = QLabel()
         self.logo.setPixmap(icon.pixmap(28, 28))
@@ -793,12 +793,14 @@ class MainWindow(QWidget):
         self.brand_names = QWidget()
         self.brand_names.setLayout(names)
         brand = QHBoxLayout()
-        brand.setSpacing(8)
-        brand.setContentsMargins(0, 0, 0, 0)
-        brand.addWidget(self.menu_btn)
+        brand.setSpacing(10)
+        brand.setContentsMargins(2, 0, 2, 0)  # (the logo's edge on the rows' edge under it)
         brand.addWidget(self.logo)
         brand.addWidget(self.brand_names)
-        brand.addStretch()
+        brand.addStretch(1)
+        brand.addWidget(self.menu_btn)
+        brand.addStretch(0)  # (given room only with icons only: the button alone in the row, in the middle)
+        self._brand_row = brand
         # the tools this person uses (switched on in their section; nothing of the others is built), and
         # the sections in the sidebar, in the order they were dragged into
         self.tools_on = all_tools.enabled(self.c.settings)
@@ -806,7 +808,6 @@ class MainWindow(QWidget):
         self.sections = all_tools.sections(self.c.settings)
         self.settings_tab_list = _base_tabs() + [(tool.settings, tool.nav, list(tool.settings_pages))
                                                 for tool in self.tools_on if tool.settings]
-        from .navbar import EdgeHandle, NavList
         self.nav = NavList(lambda: self.c.theme, self.c.settings.sidebar_icons, self.c.settings.animations)
         self.nav_rows: list[str | None] = []   # sidebar row -> page name (None for a line or the room)
         self.nav.ensurePolished()
@@ -820,19 +821,31 @@ class MainWindow(QWidget):
         self.nav.moved.connect(self._sections_dragged)
         self._fill_nav()
         side = QVBoxLayout(sidebar)
-        side.setContentsMargins(10, 12, 8, 12)
-        side.setSpacing(12)
+        side.setContentsMargins(10, 14, 10, 10)  # (the same on both sides: one axis for everything in it)
+        side.setSpacing(0)
         side.addLayout(brand)
+        side.addSpacing(14)
         # the search, first thing under the name (Ctrl + K anywhere): pages, settings and actions
         from .atomic.widgets import SearchButton
         self.search_btn = SearchButton(tr("Search"))
         self.search_btn.setFixedHeight(36)
         self.search_btn.setToolTip(tr("Find any page, setting or action (Ctrl + K)"))
         self.search_btn.clicked.connect(self.open_palette)
-        side.addWidget(self.search_btn)
+        search = QHBoxLayout()
+        search.setContentsMargins(2, 0, 2, 0)  # (as wide as the rows' pill)
+        search.addWidget(self.search_btn)
+        side.addLayout(search)
+        side.addSpacing(14)
+        side.addWidget(sidebar.rule())  # a hairline under the head (the name and the search)
+        side.addSpacing(10)
         side.addWidget(self.nav, 1)
+        # the foot: the version under a hairline, in line with the rows' icons
+        self.version_rule = sidebar.rule()
         self.version_label = label(tr("Version {version}", version=__version__), "version")
-        self.version_label.setContentsMargins(8, 0, 8, 0)
+        self.version_label.setContentsMargins(14, 0, 14, 0)
+        side.addSpacing(8)
+        side.addWidget(self.version_rule)
+        side.addSpacing(10)
         side.addWidget(self.version_label)
         self.edge = EdgeHandle(sidebar)
         self.edge.dragged.connect(self._nav_dragged)
@@ -1084,13 +1097,13 @@ class MainWindow(QWidget):
         return [tool for tool in self.tools_on if all_tools.SECTION_OF[tool.id] is sec]
 
     def _fill_nav(self):
-        """The sidebar's rows: Home, a line, the sections in use (each with its tools, shown while it's open),
+        """The sidebar's rows: Home, the tools' heading, the sections in use (each with its tools, shown while it's open),
         Coming soon, the room, then History, Settings and About. Made again when the sections or their tools
         change: the rows there are kept and changed in place (only the last ones come or go), so screen readers
         and Windows' UI Automation keep up with them."""
         nav, row_h = self.nav, self._row_h
         rows: list[tuple[str | None, str, int]] = [(name, "page", row_h) for name in NAV_TOP]
-        rows.append((None, "line", 13))
+        rows.append((None, "head", row_h - 2))  # the tools' heading (a short line when only icons show)
         for sec in self.sections:
             if all_tools.section_paused(sec):
                 continue
@@ -1229,7 +1242,9 @@ class MainWindow(QWidget):
                 item.setToolTip(self._nav_tip(name, text, compact))
                 if name == "About":  # (a new version waiting: a dot, and its page has the button)
                     item.setData(BADGE_ROLE, DOT if self.c.update_waiting() else None)
-        self.menu_btn.setIcon(icons.icon("navigation", t.text))
+            elif item.data(KIND_ROLE) == "head":
+                item.setText(tr("Tools"))
+        self.menu_btn.setIcon(icons.icon("navigation", t.muted))
         self.menu_btn.setToolTip(tr("Show the names") if compact else tr("Icons only"))
         self.nav.viewport().update()
 
@@ -1252,8 +1267,9 @@ class MainWindow(QWidget):
     def _apply_nav_width(self, width: int):
         self.sidebar.setFixedWidth(width)
         compact = width < COMPACT_NAV + 40
-        for w in (self.logo, self.brand_names, self.version_label):
+        for w in (self.logo, self.brand_names, self.version_label, self.version_rule):
             w.setVisible(not compact)
+        self._brand_row.setStretch(self._brand_row.count() - 1, 1 if compact else 0)
         if compact != getattr(self, "_rows_compact", None):  # (a section's tools show only with the names)
             self._rows_compact = compact
             if hasattr(self, "stack"):

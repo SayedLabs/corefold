@@ -259,7 +259,7 @@ def glass(p: Palette, rtl: bool = False) -> str:
         edge, edge_hover, button_rim, button_foot = a(white, 26), a(white, 48), a(white, 50), a(white, 16)
         field, field_hover = a(QColor("#05070f"), 90), a(QColor("#05070f"), 120)
         # (the sidebar: a darker pane, so the stars and the haze behind it are dimmed and the pages read as lit)
-        side, chip, handle, handle_hover = a(QColor("#05070f"), 96), a(white, 18), a(white, 34), a(white, 60)
+        side, chip, handle, handle_hover = a(QColor("#05070f"), 72), a(white, 18), a(white, 34), a(white, 60)
         select = a(white, 26)
     else:
         lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 240)}, stop:1 {a(white, 190)})")
