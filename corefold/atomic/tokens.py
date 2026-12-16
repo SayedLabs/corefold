@@ -132,8 +132,8 @@ def palette(dark: bool, accent: QColor) -> Palette:
         p.glass_top, p.glass_bottom = QColor(34, 41, 70, 170), QColor(22, 27, 48, 185)
         p.glass_edge, p.glass_rim = QColor(255, 255, 255, 22), QColor(255, 255, 255, 44)
     else:
-        # frost: a pale dawn sky behind milky glass cards
-        surface = QColor("#fbfcff")
+        # frost: a clear morning sky behind milky glass cards
+        surface = QColor("#f5f7fd")
         p = Palette(
             dark=False, accent=a, on_accent=on_color(a), accent_soft=mix(QColor("#ffffff"), a, 0.10),
             accent_hover=a.darker(110), backdrop=QColor("#e9edf6"), canvas=QColor("#eef1f8"),
@@ -143,8 +143,9 @@ def palette(dark: bool, accent: QColor) -> Palette:
             danger=QColor("#d1001f"), success=QColor("#1b7a3a"), warning=QColor("#a84f00"),
             scrim=QColor(14, 18, 36, 90), select=QColor("#dfe4f1"), faint=QColor("#9aa1b6"))
         p.gold = QColor("#8a5f17")
-        p.glass_top, p.glass_bottom = QColor(255, 255, 255, 215), QColor(255, 255, 255, 160)
-        p.glass_edge, p.glass_rim = QColor(40, 52, 100, 26), QColor(255, 255, 255, 255)
+        # (milky and see-through enough that the morning's colour shows in them, with a white rim)
+        p.glass_top, p.glass_bottom = QColor(255, 255, 255, 190), QColor(255, 255, 255, 120)
+        p.glass_edge, p.glass_rim = QColor(255, 255, 255, 200), QColor(255, 255, 255, 255)
     p.glyph = p.text
     p.primary, p.on_primary, p.primary_hover = p.accent, p.on_accent, p.accent_hover
     return p

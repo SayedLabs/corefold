@@ -1,4 +1,4 @@
-"""The sky behind the window: a deep blue night with a few stars in dark mode, a pale dawn in light mode, each with
+"""The sky behind the window: a deep blue night with a few stars in dark mode, a clear morning sky in light mode, each with
 a soft light in the top corner. The glass cards (tokens.Palette.glass_*) let it show through.
 
 Light on purpose: the glows are drawn once into a small picture (a sixteenth of the window's pixels, soft enough
@@ -48,9 +48,10 @@ class Sky:
             down.setColorAt(0, QColor("#0d1226"))
             down.setColorAt(0.55, QColor("#0a0d1c"))
             down.setColorAt(1, QColor("#070912"))
-        else:
-            down.setColorAt(0, QColor("#f4f6fc"))
-            down.setColorAt(1, QColor("#e5e9f4"))
+        else:  # (a clear morning: periwinkle above, lighter lower down, so the frosted cards stand out from it)
+            down.setColorAt(0, QColor("#d9e0f5"))
+            down.setColorAt(0.6, QColor("#e6eaf7"))
+            down.setColorAt(1, QColor("#eef0f8"))
         p.fillRect(QRect(0, 0, w, h), down)
         # the light in the top corner (on the side away from the sidebar), a wider haze around it, and a faint warm
         # glow low on the other side (the gold of the Rakiza mark)
@@ -62,9 +63,10 @@ class Sky:
                       ((far, 1.05), 0.7, QColor(122, 86, 196, 45)),
                       ((0.5, 1.1), 0.5, QColor(217, 179, 106, 14))]
         else:
-            lights = [((corner, -0.05), 0.8, QColor(146, 160, 240, 70)),
-                      ((far, 1.05), 0.75, QColor(236, 204, 150, 60)),
-                      ((0.45, 0.45), 0.6, QColor(255, 255, 255, 70))]
+            lights = [((corner, -0.05), 0.8, QColor(118, 138, 240, 120)),
+                      ((corner, 0.0), 0.25, QColor(255, 255, 255, 150)),
+                      ((far, 0.35), 0.6, QColor(176, 150, 236, 70)),
+                      ((far, 1.05), 0.75, QColor(240, 200, 140, 95))]
         for (fx, fy), radius, colour in lights:
             r = radius * max(w, h)
             g = QRadialGradient(QPointF(fx * w, fy * h), r)

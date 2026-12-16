@@ -131,12 +131,13 @@ def css(t) -> str:
     from .atomic.tokens import rgba
     card = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {rgba(p.glass_top)}, stop:1 {rgba(p.glass_bottom)})")
     edge, rim = rgba(p.glass_edge), rgba(p.glass_rim)
+    foot = edge if t.dark else "rgba(40, 52, 100, 34)"
     if t.dark:
         inner, inner_hover = "rgba(255, 255, 255, 10)", "rgba(255, 255, 255, 22)"
         inner_edge, inner_edge_hover = "rgba(255, 255, 255, 22)", "rgba(255, 255, 255, 46)"
         field = "rgba(5, 7, 15, 90)"
     else:
-        inner, inner_hover = "rgba(255, 255, 255, 150)", "rgba(255, 255, 255, 235)"
+        inner, inner_hover = "rgba(255, 255, 255, 130)", "rgba(255, 255, 255, 230)"
         inner_edge, inner_edge_hover = "rgba(40, 52, 100, 30)", "rgba(40, 52, 100, 60)"
         field = "rgba(255, 255, 255, 190)"
     return f"""
@@ -162,7 +163,8 @@ QLabel#panelTitle {{ font-size: 16px; font-weight: 700; }}
 QWidget#filesWorkspace QPushButton#link {{ background: transparent; border: none; padding: 2px 4px; color: {gold};
         font-weight: 600; text-align: {lead}; }}
 QWidget#filesWorkspace QPushButton#link:hover {{ text-decoration: underline; }}
-QFrame#filesCard {{ background: {card}; border: 1px solid {edge}; border-top-color: {rim}; border-radius: 14px; }}
+QFrame#filesCard {{ background: {card}; border: 1px solid {edge}; border-top-color: {rim}; border-bottom-color: {foot};
+        border-radius: 14px; }}
 QFrame#filesCard[bare="true"] {{ background: transparent; border: none; }}
 QLabel#libTitle {{ font-size: 16px; font-weight: 700; }}
 QFrame#vline {{ background: {p.line_strong.name()}; }}

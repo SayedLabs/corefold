@@ -259,11 +259,11 @@ def glass(p: Palette, rtl: bool = False) -> str:
         side, chip, handle, handle_hover = a(white, 6), a(white, 18), a(white, 34), a(white, 60)
         select = a(white, 26)
     else:
-        lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 245)}, stop:1 {a(white, 205)})")
-        button, button_hover, button_press = a(white, 170), a(white, 235), a(white, 130)
-        edge, edge_hover = a(QColor(40, 52, 100), 34), a(QColor(40, 52, 100), 64)
-        field, field_hover = a(white, 190), a(white, 235)
-        side, chip, handle, handle_hover = a(white, 90), a(QColor(40, 52, 100), 18), a(QColor(40, 52, 100), 50), \
+        lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 240)}, stop:1 {a(white, 190)})")
+        button, button_hover, button_press = a(white, 150), a(white, 230), a(white, 110)
+        edge, edge_hover = a(QColor(40, 52, 100), 30), a(QColor(40, 52, 100), 60)
+        field, field_hover = a(white, 170), a(white, 230)
+        side, chip, handle, handle_hover = a(white, 70), a(QColor(40, 52, 100), 18), a(QColor(40, 52, 100), 50), \
             a(QColor(40, 52, 100), 90)
         select = a(QColor(40, 52, 100), 22)
     top = mix(p.primary, white, 0.14 if p.dark else 0.10)
@@ -272,6 +272,8 @@ def glass(p: Palette, rtl: bool = False) -> str:
     primary_hover = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(top, white, 0.12).name()}, "
                      f"stop:1 {mix(bottom, white, 0.08).name()})")
     rim = rgba(p.glass_rim)
+    # (the bottom edge: in light mode a soft shade under the white rim, so a card sits on the sky rather than in it)
+    foot = rgba(p.glass_edge) if p.dark else a(QColor(40, 52, 100), 34)
     side_edge = "left" if rtl else "right"
     cards = ("QFrame#card, QFrame#group, QFrame#homeWidget, QFrame#toolCard, QFrame#galleryStage, QFrame#useBar, "
              "QPushButton#quick, QPushButton#driveCard, QFrame#filesCard, QFrame#pdfToolbar, QScrollArea#pdfInspector, "
@@ -282,11 +284,13 @@ def glass(p: Palette, rtl: bool = False) -> str:
 QWidget#window[sky="true"] {{ background: transparent; }}
 QWidget#sidebar {{ background: {side}; border: none; border-{side_edge}: 1px solid {edge}; }}
 QFrame#canvas {{ background: transparent; }}
-{cards} {{ background: {fill}; border: 1px solid {rgba(p.glass_edge)}; border-top-color: {rim}; }}
+{cards} {{ background: {fill}; border: 1px solid {rgba(p.glass_edge)}; border-top-color: {rim};
+        border-bottom-color: {foot}; }}
 {hovers} {{ background: {lift}; border-color: {edge_hover}; border-top-color: {rim}; }}
 QFrame#toolCard[off="true"], QFrame#toolCard[off="true"]:hover {{ background: transparent; border: 1px dashed {edge}; }}
 QFrame#toolCard[down="true"] {{ background: {select}; }}
 QTreeView, QListView, QTableView {{ background: {fill}; border: 1px solid {rgba(p.glass_edge)}; border-top-color: {rim};
+        border-bottom-color: {foot};
         alternate-background-color: {a(white, 6) if p.dark else a(white, 90)}; }}
 QHeaderView, QHeaderView::section {{ background: transparent; }}
 QTreeView::item:selected, QListView::item:selected {{ background: {select}; }}
