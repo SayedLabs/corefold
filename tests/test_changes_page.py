@@ -1,6 +1,7 @@
 """Rakiza Core Changes' page: what it says from what a look wrote down (the look itself is faked), what its
 actions do, and the words it must never use."""
 import time
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QTimer
@@ -50,7 +51,7 @@ class Proc:
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     from corefold import scan
-    monkeypatch.setattr(scan, "where_it_is", lambda path: "temp" if "/odd/" in path else "")
+    monkeypatch.setattr(scan, "where_it_is", lambda path: "temp" if "odd" in Path(path).parts else "")
     record = Record(tmp_path / "Changes")
     readers = Readers()
 
@@ -60,7 +61,7 @@ def world(tmp_path, monkeypatch):
         path.write_bytes(b"x")
         return str(path)
     readers.file = file
-    sigs = Signatures(record.folder, check=lambda path: ("unsigned", "") if "/odd/" in path else ("signed", "Good Co"))
+    sigs = Signatures(record.folder, check=lambda path: ("unsigned", "") if "odd" in Path(path).parts else ("signed", "Good Co"))
     return record, readers, sigs
 
 
@@ -265,7 +266,6 @@ FORBIDDEN = ("safe", "secure", "hacked", "infected", "virus", "malware", "threat
 def test_the_page_never_says_safe_or_hacked():
     """Changes says what changed and what it looked at. It can't know a PC is safe, so no word of it says so."""
     import ast
-    from pathlib import Path
     import corefold
     root = Path(corefold.__file__).parent
     found = []
