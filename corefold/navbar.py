@@ -359,6 +359,9 @@ class NavList(QListWidget):
                     edge = QColor(255, 255, 255, 34) if t.dark else QColor(40, 52, 100, 30)
                     p.setPen(QPen(tokens.alpha(edge, round(edge.alpha() * k)), 1))
                     p.drawPath(path)
+                    if t.dark:  # (its top edge catches the light, like the cards')
+                        p.setPen(QPen(QColor(255, 255, 255, round(46 * k)), 1))
+                        p.drawLine(QPointF(pill.left() + 8, pill.top()), QPointF(pill.right() - 8, pill.top()))
                 p.end()
         super().paintEvent(e)
 

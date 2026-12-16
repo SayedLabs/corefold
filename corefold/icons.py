@@ -3,7 +3,7 @@ buttons. They follow the theme's text colour, so they look right in light and da
 from __future__ import annotations
 
 from PySide6.QtCore import QByteArray, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 from .icondata import EVENODD, PATHS, STROKES
@@ -205,6 +205,23 @@ def _product_glyph(product: str) -> str:
     return _glyphs.get(product, "apps")
 
 
+def _glass_square(p: QPainter, size: int, color: QColor, top: int, bottom: int) -> None:
+    """A rounded square of see-through colour, lit from above like the glass cards: stronger at the top, fading
+    down, with a thin edge of the same colour (so it reads as a small pane, not a flat block)."""
+    box = QRectF(0.5, 0.5, size - 1, size - 1)
+    down = QLinearGradient(box.topLeft(), box.bottomLeft())
+    c = QColor(color)
+    c.setAlpha(top)
+    down.setColorAt(0, c)
+    c.setAlpha(bottom)
+    down.setColorAt(1, c)
+    c.setAlpha(top)
+    p.setPen(QPen(c, 1))
+    p.setBrush(down)
+    p.drawRoundedRect(box, size * 0.28, size * 0.28)
+    p.setPen(Qt.NoPen)
+
+
 def product_tile(product: str, size: int, dark: bool = True, dpr: float = 1.0) -> QPixmap:
     """A tool's (or a section's) mark inside the app: its icon on a soft rounded square in its own colour. The
     app-icon look (a mark on a near-black tile with a folded corner) is only Rakiza Core's own: the tools are
@@ -213,18 +230,16 @@ def product_tile(product: str, size: int, dark: bool = True, dpr: float = 1.0) -
     kept = _tiles.get(key)
     if kept is not None:
         return QPixmap(kept)  # (shared until someone paints on it)
-    light, deep = PRODUCT_COLORS.get(product, PRODUCT_COLORS["corefold"])
-    ink = QColor(light if dark else deep)
+    # (one quiet colour for every tool, the words' own, so colour is kept for what matters: the sky, the glass and
+    # its words, and the gold of where you are and the main button; each tool is told apart by its mark)
+    ink = QColor("#d6dbec" if dark else "#3b4360")
     pm = QPixmap(max(1, round(size * dpr)), max(1, round(size * dpr)))
     pm.fill(Qt.transparent)
     pm.setDevicePixelRatio(dpr)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
     p.setPen(Qt.NoPen)
-    soft = QColor(ink)
-    soft.setAlpha(44 if dark else 30)
-    p.setBrush(soft)
-    p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.28, size * 0.28)
+    _glass_square(p, size, ink, 56 if dark else 38, 26 if dark else 16)
     glyph = round(size * 0.56)
     p.drawPixmap(QRectF((size - glyph) / 2, (size - glyph) / 2, glyph, glyph).toRect(),
                  pixmap(_product_glyph(product), glyph, ink, dpr))
@@ -243,10 +258,7 @@ def soft_tile(name: str, size: int, color: QColor, dpr: float = 1.0) -> QPixmap:
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
     p.setPen(Qt.NoPen)
-    soft = QColor(color)
-    soft.setAlpha(40)
-    p.setBrush(soft)
-    p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.28, size * 0.28)
+    _glass_square(p, size, color, 46, 18)
     glyph = round(size * 0.55)
     p.drawPixmap((size - glyph) // 2, (size - glyph) // 2, pixmap(name, glyph, color, dpr))
     p.end()

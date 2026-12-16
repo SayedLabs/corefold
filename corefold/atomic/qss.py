@@ -253,15 +253,20 @@ def glass(p: Palette, rtl: bool = False) -> str:
     fill = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {rgba(p.glass_top)}, stop:1 {rgba(p.glass_bottom)})")
     if p.dark:
         lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 26)}, stop:1 {a(white, 12)})")
-        button, button_hover, button_press = a(white, 14), a(white, 24), a(white, 9)
-        edge, edge_hover = a(white, 26), a(white, 48)
+        # (a button is lit from above like the cards: brighter at its top and along its top edge)
+        button = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 24)}, stop:1 {a(white, 9)})"
+        button_hover, button_press = a(white, 30), a(white, 9)
+        edge, edge_hover, button_rim, button_foot = a(white, 26), a(white, 48), a(white, 50), a(white, 16)
         field, field_hover = a(QColor("#05070f"), 90), a(QColor("#05070f"), 120)
-        side, chip, handle, handle_hover = a(white, 6), a(white, 18), a(white, 34), a(white, 60)
+        # (the sidebar: a darker pane, so the stars and the haze behind it are dimmed and the pages read as lit)
+        side, chip, handle, handle_hover = a(QColor("#05070f"), 96), a(white, 18), a(white, 34), a(white, 60)
         select = a(white, 26)
     else:
         lift = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 240)}, stop:1 {a(white, 190)})")
-        button, button_hover, button_press = a(white, 150), a(white, 230), a(white, 110)
+        button = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a(white, 225)}, stop:1 {a(white, 150)})"
+        button_hover, button_press = a(white, 240), a(white, 110)
         edge, edge_hover = a(QColor(40, 52, 100), 30), a(QColor(40, 52, 100), 60)
+        button_rim, button_foot = a(QColor(40, 52, 100), 24), a(QColor(40, 52, 100), 54)
         field, field_hover = a(white, 170), a(white, 230)
         side, chip, handle, handle_hover = a(white, 70), a(QColor(40, 52, 100), 18), a(QColor(40, 52, 100), 50), \
             a(QColor(40, 52, 100), 90)
@@ -295,7 +300,8 @@ QTreeView, QListView, QTableView {{ background: {fill}; border: 1px solid {rgba(
 QHeaderView, QHeaderView::section {{ background: transparent; }}
 QTreeView::item:selected, QListView::item:selected {{ background: {select}; }}
 QTreeView::item:hover, QListView::item:hover {{ background: {a(white, 12) if p.dark else a(white, 200)}; }}
-QPushButton {{ background: {button}; border: 1px solid {edge}; border-bottom-color: {edge}; }}
+QPushButton {{ background: {button}; border: 1px solid {edge}; border-top-color: {button_rim};
+        border-bottom-color: {button_foot}; }}
 QPushButton:hover {{ background: {button_hover}; border-color: {edge_hover}; }}
 QPushButton:pressed {{ background: {button_press}; }}
 QPushButton:checked {{ background: {select}; border-color: {edge_hover}; }}
@@ -317,7 +323,8 @@ QPushButton#navToggle:hover, QPushButton#widgetRow:hover, QPushButton#widgetShor
 QPushButton#subtab:checked, QPushButton#segment:checked, QPushButton#stripTab:checked, QPushButton#useTab:checked {{
         background: {lift}; border: 1px solid {edge_hover}; border-top-color: {rim}; }}
 QFrame#segmented {{ background: {field}; border-color: {edge}; }}
-QPushButton#widgetAction, QPushButton#widgetFolder, QPushButton#chipButton {{ background: {button}; border-color: {edge}; }}
+QPushButton#widgetAction, QPushButton#widgetFolder, QPushButton#chipButton {{ background: {button}; border-color: {edge};
+        border-top-color: {button_rim}; border-bottom-color: {button_foot}; }}
 QPushButton#widgetAction:hover, QPushButton#widgetFolder:hover, QPushButton#chipButton:hover {{
         background: {button_hover}; border-color: {edge_hover}; }}
 QPushButton#addWidget {{ background: transparent; border: 1px dashed {edge_hover}; }}

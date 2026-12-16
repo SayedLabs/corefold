@@ -19,7 +19,8 @@ from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap, QRadialGra
 from .tokens import Palette
 
 _SHRINK = 4      # the glow picture is a quarter of the window's width and height
-_STARS = 90      # dots on a big window (fewer on a small one)
+_STARS = 64      # dots on a big window (fewer on a small one)
+ORB = 0.7        # where the light is along the top edge, as a fraction of the width (mirrored in Arabic)
 
 
 def _stars() -> list[tuple[float, float, float, int]]:
@@ -27,8 +28,8 @@ def _stars() -> list[tuple[float, float, float, int]]:
     rnd = random.Random(7)
     out = []
     for _ in range(_STARS):
-        y = rnd.random() ** 1.35  # (more of them near the top, as in a real night sky)
-        out.append((rnd.random(), y, 0.5 + rnd.random() ** 3 * 1.1, 30 + int(rnd.random() ** 2 * 120)))
+        y = rnd.random() ** 1.6  # (more of them near the top, as in a real night sky)
+        out.append((rnd.random(), y, 0.45 + rnd.random() ** 3 * 0.9, 26 + int(rnd.random() ** 2 * 100)))
     return out
 
 
@@ -45,32 +46,38 @@ class Sky:
         p.setRenderHint(QPainter.Antialiasing)
         down = QLinearGradient(0, 0, 0, h)
         if t.dark:
-            down.setColorAt(0, QColor("#0d1226"))
-            down.setColorAt(0.55, QColor("#0a0d1c"))
-            down.setColorAt(1, QColor("#070912"))
+            down.setColorAt(0, QColor("#0a0e22"))
+            down.setColorAt(0.55, QColor("#080b19"))
+            down.setColorAt(1, QColor("#06080f"))
         else:  # (a clear morning: periwinkle above, lighter lower down, so the frosted cards stand out from it)
             down.setColorAt(0, QColor("#d9e0f5"))
             down.setColorAt(0.6, QColor("#e6eaf7"))
             down.setColorAt(1, QColor("#eef0f8"))
         p.fillRect(QRect(0, 0, w, h), down)
-        # the light in the top corner (on the side away from the sidebar), a wider haze around it, and a faint warm
-        # glow low on the other side (the gold of the Rakiza mark)
-        corner = 0.2 if rtl else 0.8
-        far = 0.85 if rtl else 0.15
+        # the light: a small bright orb at the top edge (over the empty part of the top strip, on the side away from
+        # the sidebar) with a halo and a wide haze around it; a cool glow down the far edge and a faint warm one at
+        # the bottom (the gold of the Rakiza mark). Sizes are in window heights, so the orb stays round and small.
+        orb = 1 - ORB if rtl else ORB
+        far = 1.02 if rtl else -0.02
         if t.dark:
-            lights = [((corner, -0.05), 0.75, QColor(96, 108, 214, 95)),
-                      ((corner, 0.0), 0.22, QColor(170, 182, 255, 60)),
-                      ((far, 1.05), 0.7, QColor(122, 86, 196, 45)),
-                      ((0.5, 1.1), 0.5, QColor(217, 179, 106, 14))]
+            lights = [((orb, -0.02), 1.15, QColor(74, 86, 190, 78)),
+                      ((orb, 0.0), 0.42, QColor(120, 134, 240, 84)),
+                      ((orb, 0.0), 0.15, QColor(196, 206, 255, 150)),
+                      ((orb, 0.0), 0.055, QColor(255, 255, 255, 215)),
+                      ((far, 0.62), 0.6, QColor(70, 78, 200, 50)),
+                      ((1 - orb, 1.08), 0.55, QColor(217, 179, 106, 20))]
         else:
-            lights = [((corner, -0.05), 0.8, QColor(118, 138, 240, 120)),
-                      ((corner, 0.0), 0.25, QColor(255, 255, 255, 150)),
-                      ((far, 0.35), 0.6, QColor(176, 150, 236, 70)),
-                      ((far, 1.05), 0.75, QColor(240, 200, 140, 95))]
+            lights = [((orb, -0.05), 1.2, QColor(118, 138, 240, 120)),
+                      ((orb, 0.0), 0.4, QColor(255, 255, 255, 150)),
+                      ((orb, 0.0), 0.12, QColor(255, 255, 255, 230)),
+                      ((far, 0.35), 0.9, QColor(176, 150, 236, 70)),
+                      ((far, 1.05), 1.1, QColor(240, 200, 140, 95))]
         for (fx, fy), radius, colour in lights:
-            r = radius * max(w, h)
+            r = radius * h
             g = QRadialGradient(QPointF(fx * w, fy * h), r)
             g.setColorAt(0, colour)
+            # (falls away fast and then slowly, like light in haze, rather than as a flat-edged disc)
+            g.setColorAt(0.35, QColor(colour.red(), colour.green(), colour.blue(), round(colour.alpha() * 0.42)))
             g.setColorAt(1, QColor(colour.red(), colour.green(), colour.blue(), 0))
             p.fillRect(QRect(0, 0, w, h), g)
         p.end()
@@ -106,4 +113,4 @@ class Sky:
         self._key = None
 
 
-__all__ = ["Sky"]
+__all__ = ["ORB", "Sky"]

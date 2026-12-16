@@ -13,13 +13,13 @@
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QVariantAnimation
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QIcon, QLinearGradient, QPainter, QPainterPath, QPen,
                            QRadialGradient)
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLayout, QLabel, QListView,
                                QPushButton, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
-from . import tokens
+from . import backdrop, tokens
 from .tokens import MOTION, RADIUS, alpha, mix
 
 TRACK_W, TRACK_H = 40, 20
@@ -369,30 +369,50 @@ class InkPanel(QFrame):
             down.setColorAt(1, QColor("#10142b"))
         p.fillPath(path, down)
         rtl = self.isRightToLeft()
-        corner = QPointF(box.left() + box.width() * (0.08 if rtl else 0.92), box.top())
-        glow = QRadialGradient(corner, max(box.width() * 0.45, 1.0))
-        warm = QColor("#d9b36a")
-        warm.setAlpha(34 if t.dark else 44)
-        glow.setColorAt(0, warm)
-        warm.setAlpha(0)
-        glow.setColorAt(1, warm)
-        p.fillPath(path, glow)
-        if not t.dark:  # (a few stars in the light mode's pane of night)
+        # the light: where the sky's orb is above the card (atomic/backdrop.py), so in dark mode the card looks lit
+        # by it, and in light mode the pane of night has the same orb at its own top edge
+        win = self.window()
+        orb = (1 - backdrop.ORB) if rtl else backdrop.ORB
+        x = win.width() * orb - (self.mapTo(win, QPoint(0, 0)).x() if win is not self else 0)
+        x = min(max(x, box.left() + box.width() * 0.15), box.right() - box.width() * 0.15)
+        top = QPointF(x, box.top())
+        p.setClipPath(path)
+        lights = ([(box.height() * 1.7, QColor(132, 146, 255, 46))] if t.dark else
+                  [(box.height() * 2.2, QColor(96, 110, 230, 70)), (box.height() * 0.75, QColor(176, 188, 255, 80)),
+                   (box.height() * 0.2, QColor(255, 255, 255, 190))])
+        for radius, colour in lights:
+            g = QRadialGradient(top, max(radius, 1.0))
+            g.setColorAt(0, colour)
+            g.setColorAt(0.35, alpha(colour, round(colour.alpha() * 0.42)))
+            g.setColorAt(1, alpha(colour, 0))
+            p.fillRect(box, g)
+        # (and a little of the Rakiza mark's gold, low in the corner by the main button)
+        low = QPointF(box.right() if rtl else box.left(), box.bottom())
+        g = QRadialGradient(low, max(box.width() * 0.3, 1.0))
+        g.setColorAt(0, QColor(217, 179, 106, 30 if t.dark else 40))
+        g.setColorAt(1, QColor(217, 179, 106, 0))
+        p.fillRect(box, g)
+        if not t.dark:  # (a few stars in the light mode's pane of night: on the side away from the words, not by the orb)
             p.setPen(Qt.NoPen)
             for fx, fy, size, bright in ((0.62, 0.18, 1.1, 150), (0.71, 0.55, 0.8, 110), (0.83, 0.32, 1.3, 170),
                                          (0.9, 0.7, 0.8, 90), (0.55, 0.78, 0.7, 80), (0.77, 0.12, 0.7, 100),
                                          (0.95, 0.22, 0.9, 120), (0.48, 0.3, 0.6, 70)):
-                x = box.left() + box.width() * ((1 - fx) if rtl else fx)
+                sx = box.left() + box.width() * ((1 - fx) if rtl else fx)
+                if abs(sx - x) < box.height() * 0.5 and fy < 0.5:
+                    continue
                 p.setBrush(QColor(225, 232, 255, bright))
-                p.drawEllipse(QPointF(x, box.top() + box.height() * fy), size, size)
+                p.drawEllipse(QPointF(sx, box.top() + box.height() * fy), size, size)
+        p.setClipping(False)
         edge = QColor(255, 255, 255, 26 if t.dark else 20)
         p.setPen(QPen(edge, 1))
         p.setBrush(Qt.NoBrush)
         p.drawPath(path)
-        rim = QLinearGradient(box.topLeft(), box.topRight())  # (the top edge catches the light, more in the middle)
-        rim.setColorAt(0, QColor(255, 255, 255, 0))
-        rim.setColorAt(0.5, QColor(255, 255, 255, 70 if t.dark else 60))
-        rim.setColorAt(1, QColor(255, 255, 255, 0))
+        # (the top edge catches the light, most under the orb)
+        at = min(max((x - box.left()) / max(box.width(), 1.0), 0.05), 0.95)
+        rim = QLinearGradient(box.topLeft(), box.topRight())
+        rim.setColorAt(0, QColor(255, 255, 255, 14))
+        rim.setColorAt(at, QColor(255, 255, 255, 150 if t.dark else 120))
+        rim.setColorAt(1, QColor(255, 255, 255, 14))
         p.setPen(QPen(rim, 1))
         r = RADIUS["xl"]
         p.drawLine(QPointF(box.left() + r, box.top()), QPointF(box.right() - r, box.top()))

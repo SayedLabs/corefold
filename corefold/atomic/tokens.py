@@ -111,6 +111,9 @@ def on_color(c: QColor) -> QColor:
     return QColor("#0b0f1f") if lum > 150 else QColor("#ffffff")
 
 
+INK = ("#151a2d", "#eef0f8")  # (the default accent, Ink, in light and dark: settings.ACCENTS["ink"])
+
+
 def palette(dark: bool, accent: QColor) -> Palette:
     """The colours for one appearance and accent: soft neutral greys (close to Apple's), so any accent sits well
     and shows only where it means something."""
@@ -129,8 +132,8 @@ def palette(dark: bool, accent: QColor) -> Palette:
             scrim=QColor(2, 4, 12, 160), select=QColor("#262e4a"), faint=QColor("#5f6682"))
         p.gold = QColor("#d9b36a")
         # (tinted and mostly solid, like frosted glass: the sky's light comes through but its stars don't)
-        p.glass_top, p.glass_bottom = QColor(34, 41, 70, 170), QColor(22, 27, 48, 185)
-        p.glass_edge, p.glass_rim = QColor(255, 255, 255, 22), QColor(255, 255, 255, 44)
+        p.glass_top, p.glass_bottom = QColor(40, 48, 84, 150), QColor(17, 21, 40, 190)
+        p.glass_edge, p.glass_rim = QColor(255, 255, 255, 20), QColor(255, 255, 255, 58)
     else:
         # frost: a clear morning sky behind milky glass cards
         surface = QColor("#f5f7fd")
@@ -148,6 +151,10 @@ def palette(dark: bool, accent: QColor) -> Palette:
         p.glass_edge, p.glass_rim = QColor(255, 255, 255, 200), QColor(255, 255, 255, 255)
     p.glyph = p.text
     p.primary, p.on_primary, p.primary_hover = p.accent, p.on_accent, p.accent_hover
+    if a.name() in INK:
+        # colours kept 60 / 30 / 10: the sky (60), the glass and its words (30), and the gold of the Rakiza mark for
+        # the 10 that matters, so with the default Ink the main button of a screen is gold too, like Home's
+        p.primary, p.on_primary, p.primary_hover = QColor("#d9b36a"), QColor("#151a2d"), QColor("#e4c587")
     return p
 
 

@@ -47,6 +47,7 @@ def _gold(t) -> str:
     """The logo's gold: what's picked, the drop place under the mouse, links."""
     g = t.tokens.gold
     return g.name() if g is not None else _brand(t)[0]
+LEAD_INK = "#151a2d"  # words and icon on the gold lead button (Add files)
 PANEL_WIDTH = 372
 NARROW = 980          # (px) narrower than this, the side panel folds away until it's wanted
 OPS_SHOWN = 5         # operations shown in Activity at first (More shows the rest)
@@ -140,11 +141,19 @@ def css(t) -> str:
         inner, inner_hover = "rgba(255, 255, 255, 130)", "rgba(255, 255, 255, 230)"
         inner_edge, inner_edge_hover = "rgba(40, 52, 100, 30)", "rgba(40, 52, 100, 60)"
         field = "rgba(255, 255, 255, 190)"
+    # the page's one lead button (Add files) in the gold of the Rakiza mark, like Home's; the category you're
+    # looking at as a pane of gold-tinted glass (rather than a block of the main colour, the loudest thing there)
+    lead_top, lead_bottom, lead_ink = "#e8c886", "#d9b36a", LEAD_INK
+    g = QColor(gold)
+    here = f"rgba({g.red()}, {g.green()}, {g.blue()}, {44 if t.dark else 30})"
     return f"""
-QWidget#filesWorkspace QPushButton#primary, QPushButton#addFiles, QPushButton#bigAction {{ background: {teal};
+QWidget#filesWorkspace QPushButton#primary, QPushButton#bigAction {{ background: {teal};
         border: 1px solid {teal}; color: {on_teal}; }}
-QWidget#filesWorkspace QPushButton#primary:hover, QPushButton#addFiles:hover, QPushButton#bigAction:hover {{
+QWidget#filesWorkspace QPushButton#primary:hover, QPushButton#bigAction:hover {{
         background: {hover}; border-color: {hover}; }}
+QPushButton#addFiles {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {lead_top}, stop:1 {lead_bottom});
+        border: 1px solid {lead_bottom}; border-top-color: #f3dca8; color: {lead_ink}; }}
+QPushButton#addFiles:hover {{ background: {lead_top}; border-color: {lead_top}; }}
 QPushButton#bigAction:disabled, QPushButton#addFiles:disabled, QWidget#filesWorkspace QPushButton#primary:disabled {{
         background: {p.select.name()}; border-color: {p.select.name()}; color: {p.faint.name()}; }}
 QPushButton#addFiles {{ border-radius: 10px; padding: 0 18px; font-weight: 700; min-height: 38px; max-height: 38px; }}
@@ -186,7 +195,7 @@ QPushButton#slot:checked {{ background: {soft}; border-color: {gold}; }}
 QPushButton#chip {{ background: transparent; border: 1px solid {inner_edge_hover}; border-radius: 13px;
         padding: 3px 14px; min-height: 20px; color: {p.text.name()}; font-weight: 600; }}
 QPushButton#chip:hover {{ background: {inner_hover}; }}
-QPushButton#chip:checked {{ background: {teal}; border-color: {teal}; color: {on_teal}; }}
+QPushButton#chip:checked {{ background: {here}; border-color: {gold}; color: {p.text.name()}; }}
 QPushButton#toolChip {{ background: {inner}; border: 1px solid {inner_edge}; border-radius: 10px;
         padding: 6px 12px; }}
 QPushButton#toolChip:hover {{ background: {inner_hover}; border-color: {inner_edge_hover}; }}
@@ -733,14 +742,16 @@ class DropArea(QFrame):
         super().leaveEvent(e)
 
     def paintEvent(self, _e):
-        """A thin dashed edge (the logo's teal under the mouse), on a faint wash when it's the whole card."""
+        """A thin dashed edge on a faint pane of glass (both in the logo's gold under the mouse)."""
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         t = self.ws.t
         hot = getattr(self, "_hot", False)
-        edge = QColor(_gold(t)) if hot else QColor(t.tokens.line_strong)
-        wash = QColor(_gold(t)) if hot else QColor(t.tokens.text)  # (quiet paper; a touch of gold under the mouse)
-        wash.setAlpha((16 if hot else 5) if self.big else (12 if hot else 0))
+        # (the edge and the wash are see-through, to show on the sky behind: a solid grey line was lost on it)
+        quiet = QColor(255, 255, 255, 76) if t.dark else QColor(40, 52, 100, 96)
+        edge = QColor(_gold(t)) if hot else quiet
+        wash = QColor(_gold(t)) if hot else QColor("#ffffff")  # (a pane of glass; a touch of gold under the mouse)
+        wash.setAlpha(16 if hot else (8 if t.dark else 70))
         pen = QPen(edge, 1.3, Qt.CustomDashLine)
         pen.setDashPattern([5, 4])
         p.setPen(pen)
@@ -2165,7 +2176,7 @@ class FilesWorkspace(QWidget):
         head.addWidget(self.tools_btn, 0, Qt.AlignVCenter)
         self.all_btn = _icon_button("more_horizontal", t.tokens.muted, tr("All tools"), self._all_menu, 38)
         head.addWidget(self.all_btn, 0, Qt.AlignVCenter)
-        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(_brand(t)[1]))
+        self.add_btn = _button(tr("Add files"), "addFiles", self.add_files, "add", QColor(LEAD_INK))
         head.addWidget(self.add_btn, 0, Qt.AlignVCenter)
         return box
 
